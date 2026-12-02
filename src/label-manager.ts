@@ -3,10 +3,10 @@
  * Provides comprehensive label management functionality
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { asGmailApiError } from "./gmail-errors.js";
 
-// Re-export googleapis' Schema$Label under our historical name so call
+// Re-export the Gmail SDK's Schema$Label under our historical name so call
 // sites can keep using `GmailLabel` unchanged while benefiting from the
 // canonical (nullable) typing the SDK actually returns.
 export type GmailLabel = gmail_v1.Schema$Label;

@@ -12,7 +12,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import type { gmail_v1 as gmail_v1_types } from "googleapis";
+import type { gmail_v1 as gmail_v1_types } from "@googleapis/gmail";
 import {
   MAX_MIME_DEPTH,
   collectAttachmentsForThread,

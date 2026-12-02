@@ -3,7 +3,7 @@
  */
 
 import emailAddresses from "email-addresses";
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { makeHeaderGetter } from "./gmail-headers.js";
 
 // Types

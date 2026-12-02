@@ -3,7 +3,7 @@
  * Provides comprehensive filter management functionality
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { asGmailApiError } from "./gmail-errors.js";
 
 // Type definitions for Gmail API filters
