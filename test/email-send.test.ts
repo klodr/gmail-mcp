@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { sendOrDraftEmail, threadMessagesForReply, type EmailSendArgs } from "../src/email-send.js";
 import { _resetDefaultSenderCache } from "../src/sender-resolver.js";
 

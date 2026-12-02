@@ -19,7 +19,7 @@
  */
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { google } from "googleapis";
+import { gmail as createGmailClient } from "@googleapis/gmail";
 import path from "node:path";
 import os from "node:os";
 import { DEFAULT_SCOPES, parseScopes, validateScopes, getAvailableScopeNames } from "./scopes.js";
@@ -320,9 +320,9 @@ export async function runServer(opts: RunServerOpts): Promise<void> {
      gmail-errors.test.ts, and createServer is exercised via the
      E2E InMemoryTransport pattern in registrars.test.ts. */
   // Hard timeout on every outbound Gmail API call. Applied globally
-  // via `google.options` before the gmail client is constructed
-  // inside `createServer`, so every subsequent `gmail.users.*` call
-  // inherits the timeout through gaxios.
+  // via the client-level `timeout` option passed to the gmail client
+  // constructor below, so every `gmail.users.*` call inherits the
+  // timeout through gaxios.
   //
   // 60 s default (vs mercury's 30 s) because gmail carries two slow-
   // path surfaces that mercury does not:
@@ -334,7 +334,6 @@ export async function runServer(opts: RunServerOpts): Promise<void> {
   //       across the ~3 internal redirects gaxios follows on a
   //       `messages.send` with attachments).
   const gmailTimeoutMs = parseTimeoutMs(opts.env.GMAIL_MCP_TIMEOUT_MS, log);
-  google.options({ timeout: gmailTimeoutMs });
 
   // Startup smoke test: request an access token up-front. If the
   // stored refresh token was revoked / expired / reissued elsewhere,
@@ -370,7 +369,7 @@ export async function runServer(opts: RunServerOpts): Promise<void> {
     }
   });
 
-  const gmail = google.gmail({ version: "v1", auth: oauth2Client });
+  const gmail = createGmailClient({ version: "v1", auth: oauth2Client, timeout: gmailTimeoutMs });
   const server = createServer({ gmail, authorizedScopes });
   const transport = new StdioServerTransport();
   await server.connect(transport);

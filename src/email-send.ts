@@ -17,7 +17,7 @@
  * mockable in tests.
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { ValidatedEmailArgs, createEmailMessage, createEmailWithNodemailer } from "./utl.js";
 import { resolveSender, type ConversationHeaders } from "./sender-resolver.js";
 import { requirePairedRecipients } from "./recipient-pairing.js";

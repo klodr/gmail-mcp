@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { makeHeaderGetter, extractHeaders } from "../src/gmail-headers.js";
 
 // Built at runtime so no literal address sits in the diff (leak-detect).

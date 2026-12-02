@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { ReadEmailSchema } from "../src/tools.js";
 
 // The handler itself lives inside the 1300-line switch in src/index.ts
-// and isn't unit-testable without mocking googleapis. These tests pin
+// and isn't unit-testable without mocking @googleapis/gmail. These tests pin
 // the *schema* invariants (defaults, bounds, coercion) — if anyone
 // quietly loosens the cap or flips the default, the schema test fails
 // immediately.

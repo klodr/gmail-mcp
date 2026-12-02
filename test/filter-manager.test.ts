@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import {
   createFilter,
   listFilters,

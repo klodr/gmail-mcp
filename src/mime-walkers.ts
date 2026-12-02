@@ -10,7 +10,7 @@
  * (forwarded to the MCP host log).
  */
 
-import type { gmail_v1 as gmail_v1_types } from "googleapis";
+import type { gmail_v1 as gmail_v1_types } from "@googleapis/gmail";
 import type { EmailAttachment } from "./email-export.js";
 
 type GmailMessagePart = gmail_v1_types.Schema$MessagePart;

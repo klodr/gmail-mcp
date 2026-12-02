@@ -17,7 +17,7 @@
  * values, multi-occurrence folding) when the need arises.
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 
 /**
  * Build a function that returns the value of a header by name,

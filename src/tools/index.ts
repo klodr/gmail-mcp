@@ -11,7 +11,7 @@
  * `CallToolRequestSchema` switch dispatcher.
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerMessageTools } from "./messages.js";
 import { registerLabelTools } from "./labels.js";

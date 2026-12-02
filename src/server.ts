@@ -12,7 +12,7 @@
  * registrations in `src/tools/*.ts`.
  */
 
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAllTools } from "./tools/index.js";
 import { listPrompts, getPrompt } from "./prompts.js";

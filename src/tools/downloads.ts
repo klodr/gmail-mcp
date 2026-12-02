@@ -9,7 +9,7 @@
 
 import path from "node:path";
 import fs from "node:fs";
-import type { gmail_v1 } from "googleapis";
+import type { gmail_v1 } from "@googleapis/gmail";
 import { Zip, ZipDeflate, type FlateError } from "fflate";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { defineTool, pullToolMeta as pull } from "./_shared.js";
