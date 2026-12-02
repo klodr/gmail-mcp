@@ -202,7 +202,7 @@ Mapped to [CWE](https://cwe.mitre.org/) and [OWASP Top 10](https://owasp.org/Top
 | **CWE-88 / CWE-93 / CWE-113** CRLF / header injection | Countered | `sanitizeHeaderValue` strips `\r`, `\n`, `\0` from every user-supplied RFC-822 header value (`From`, `To`, `Cc`, `Bcc`, `Subject`, `In-Reply-To`, `References`). |
 | **CWE-117** Log injection | N/A | MCP emits no log file of its own (tracked as a future audit-log feature in [SECURITY.md](../.github/SECURITY.md)). |
 | **CWE-200 / CWE-209** Information exposure / verbose errors | Countered | Error messages never include the OAuth refresh token or the Google OAuth client secret. |
-| **CWE-295** Improper certificate validation | Inherited from Node | Node's built-in `fetch` + `@googleapis/gmail` use the system trust store. `NODE_TLS_REJECT_UNAUTHORIZED` is never set by the project. |
+| **CWE-295** Improper certificate validation | Inherited from Node | Node's built-in `fetch` + `@googleapis/gmail` use bundled Mozilla root certificates by default; operators can enable system CAs with `--use-system-ca`. `NODE_TLS_REJECT_UNAUTHORIZED` is never set by the project. |
 | **CWE-321 / CWE-798** Hardcoded credentials | Countered | No secret lives in the checked-in source. The user supplies their own OAuth client via `~/.gmail-mcp/gcp-oauth.keys.json`; the refresh token is stored locally after first auth. |
 | **CWE-330** Insufficiently random values | Countered | MIME multipart boundary uses `crypto.randomBytes(16).toString('hex')` (16 bytes of CSPRNG entropy). |
 | **CWE-352** CSRF | N/A | Stdio MCP; no HTTP entry point except the one-shot OAuth callback server, which binds only to loopback and terminates after a single successful code exchange. |
