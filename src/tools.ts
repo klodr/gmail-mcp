@@ -490,7 +490,7 @@ export const GetInboxWithThreadsSchema = z
       .describe("Whether to fetch full thread content for each thread (default: true)"),
   })
   .refine((args) => !args.expandThreads || args.maxResults <= 100, {
-    message:
+    error:
       "maxResults cannot exceed 100 when expandThreads is true (body fetches). Set expandThreads=false to request up to 500.",
     path: ["maxResults"],
   });
