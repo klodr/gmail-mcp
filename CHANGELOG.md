@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.3](https://github.com/klodr/gmail-mcp/compare/v3.0.2...v3.0.3) (2026-12-02)
+
+
+### Changed
+
+* **deps:** replace googleapis with @googleapis/gmail ([4a9dd4e](https://github.com/klodr/gmail-mcp/commit/4a9dd4e7f431b50bf4e47400448767289a219e64))
+* wait up to 10 min for npm in verify-release ([#377](https://github.com/klodr/gmail-mcp/issues/377)) ([46cbf8c](https://github.com/klodr/gmail-mcp/commit/46cbf8c62d3cf3b7e61ce7820f4814df93ebd86a))
+
 ## [3.0.2](https://github.com/klodr/gmail-mcp/compare/v3.0.1...v3.0.2) (2026-12-02)
 
 
