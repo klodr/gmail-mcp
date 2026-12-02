@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.2](https://github.com/klodr/gmail-mcp/compare/v3.0.1...v3.0.2) (2026-12-02)
+
+
+### Changed
+
+* bump the github-actions group with 5 updates ([26dc5d4](https://github.com/klodr/gmail-mcp/commit/26dc5d4039300d5f13c8f4f56414d248f279a708))
+* **deps-dev:** bump dev-dependencies, use zod error param ([1c2f083](https://github.com/klodr/gmail-mcp/commit/1c2f0832a4f0bbb3c0587ed09a1211e32bbe15cb))
+* **deps-dev:** bump the dev-dependencies group across 1 directory with 9 updates ([#365](https://github.com/klodr/gmail-mcp/issues/365)) ([8636099](https://github.com/klodr/gmail-mcp/commit/8636099713c89627c2199c0fab2c366d6a11b104))
+* **deps:** bump cross-spawn, nodemailer and google libs ([8a64d6d](https://github.com/klodr/gmail-mcp/commit/8a64d6dd43f29cb3fe7ab9a2105bff9edfb361e0))
+* **deps:** bump googleapis from 189.0.0 to 190.0.0 ([f6af9f0](https://github.com/klodr/gmail-mcp/commit/f6af9f0f857df9320ecef8539c6205d58d48df1f))
+
 ## [3.0.1](https://github.com/klodr/gmail-mcp/compare/v3.0.0...v3.0.1) (2026-11-16)
 
 
