@@ -120,8 +120,9 @@ export const SendEmailSchema = z.object({
   mimeType: z
     .enum(["text/plain", "text/html", "multipart/alternative"])
     .optional()
-    .default("text/plain")
-    .describe("Email content type"),
+    .describe(
+      'Email content type. If omitted: multipart/alternative when htmlBody is provided, otherwise text/plain. Explicit "text/plain" forces text only and ignores htmlBody.',
+    ),
   cc: coerceArray(z.string()).optional().describe("List of CC recipients"),
   bcc: coerceArray(z.string()).optional().describe("List of BCC recipients"),
   threadId: GmailIdSchema.optional().describe("Thread ID to reply to"),
@@ -620,8 +621,9 @@ export const ReplyAllSchema = z.object({
   mimeType: z
     .enum(["text/plain", "text/html", "multipart/alternative"])
     .optional()
-    .default("text/plain")
-    .describe("Email content type"),
+    .describe(
+      'Email content type. If omitted: multipart/alternative when htmlBody is provided, otherwise text/plain. Explicit "text/plain" forces text only and ignores htmlBody.',
+    ),
   attachments: coerceArray(FilePathSchema)
     .optional()
     .describe("List of file paths to attach to the reply"),
@@ -643,8 +645,9 @@ export const ReplyToEmailSchema = z.object({
   mimeType: z
     .enum(["text/plain", "text/html", "multipart/alternative"])
     .optional()
-    .default("text/plain")
-    .describe("Email content type"),
+    .describe(
+      'Email content type. If omitted: multipart/alternative when htmlBody is provided, otherwise text/plain. Explicit "text/plain" forces text only and ignores htmlBody.',
+    ),
   attachments: coerceArray(FilePathSchema)
     .optional()
     .describe("List of file paths to attach to the reply"),
