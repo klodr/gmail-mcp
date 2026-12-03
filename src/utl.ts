@@ -607,16 +607,17 @@ function bodyPartLines(contentType: string, content: string): string[] {
   ];
 }
 
+// Preserve an explicit text/plain choice; otherwise a supplied HTML version
+// selects both body alternatives, including when mimeType was omitted.
+function resolveBodyMimeType(args: ValidatedEmailArgs): string {
+  if (args.mimeType === "text/plain") return "text/plain";
+  if (args.htmlBody) return "multipart/alternative";
+  return args.mimeType ?? "text/plain";
+}
+
 export function createEmailMessage(validatedArgs: ValidatedEmailArgs): string {
   const encodedSubject = encodeEmailHeader(sanitizeHeaderValue(validatedArgs.subject));
-  // Determine content type based on available content and explicit mimeType
-  let mimeType = validatedArgs.mimeType || "text/plain";
-
-  // If htmlBody is provided and mimeType isn't explicitly set to text/plain,
-  // use multipart/alternative to include both versions
-  if (validatedArgs.htmlBody && mimeType !== "text/plain") {
-    mimeType = "multipart/alternative";
-  }
+  const mimeType = resolveBodyMimeType(validatedArgs);
 
   // Generate a cryptographically random boundary string for multipart
   // messages. Math.random() is predictable enough that a crafted body
@@ -718,6 +719,7 @@ export async function createEmailWithNodemailer(
   // Sanitize every user-supplied header value here so the invariant is
   // enforced in-tree and covered by the same test matrix as the
   // attachment-less path (createEmailMessage).
+  const mimeType = resolveBodyMimeType(validatedArgs);
   const mailOptions = {
     from: sanitizeHeaderValue(validatedArgs.from || "me"),
     to: validatedArgs.to.map((v: string) => sanitizeHeaderValue(v)).join(", "),
@@ -725,7 +727,7 @@ export async function createEmailWithNodemailer(
     bcc: validatedArgs.bcc?.map((v: string) => sanitizeHeaderValue(v)).join(", "),
     subject: sanitizeHeaderValue(validatedArgs.subject),
     text: validatedArgs.body,
-    html: validatedArgs.htmlBody,
+    html: mimeType === "text/plain" ? undefined : validatedArgs.htmlBody || validatedArgs.body,
     attachments: attachments,
     inReplyTo: validatedArgs.inReplyTo ? sanitizeHeaderValue(validatedArgs.inReplyTo) : undefined,
     references: (() => {

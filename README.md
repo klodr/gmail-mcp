@@ -249,6 +249,13 @@ The exact set depends on the OAuth scopes granted at `auth` time. Full catalog:
 - **Filters** — `list_filters`, `get_filter`, `create_filter`, `delete_filter`, `create_filter_from_template`
 - **Recipient pairing** — `pair_recipient` (manage the `~/.gmail-mcp/paired.json` allowlist when `GMAIL_MCP_RECIPIENT_PAIRING=true`)
 
+For `send_email`, `draft_email`, `update_draft`, `reply_all`, and
+`reply_to_email`, omitting `mimeType` selects `multipart/alternative` when
+`htmlBody` is supplied, otherwise `text/plain`. Explicit `mimeType: "text/plain"`
+forces text only and ignores `htmlBody`, including with attachments. Explicit
+`text/html` with `htmlBody` includes both versions; without `htmlBody`, `body`
+supplies the HTML. With attachments, the text version is also retained.
+
 Every write tool is annotated with `destructiveHint` / `readOnlyHint` / `idempotentHint` per the MCP spec so policy-aware clients can gate on HITL confirmation.
 
 ### 🔍 `search_emails` query syntax

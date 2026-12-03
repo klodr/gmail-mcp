@@ -11,6 +11,10 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { resetJailDirectoryCache } from "../src/utl.js";
 import type { gmail_v1 } from "@googleapis/gmail";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -507,6 +511,150 @@ describe("registerMessagingTools — reply sender follows the conversation alias
         /not a send-as address/,
       );
       expect(sendSpy).not.toHaveBeenCalled();
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("registerMessagingTools — HTML without mimeType", () => {
+  it("passes both body alternatives to Gmail through send_email", async () => {
+    const { gmail, sendSpy } = makeMockGmail([]);
+    const { client, close } = await makeClient(gmail);
+    try {
+      const out = await client.callTool({
+        name: "send_email",
+        arguments: {
+          to: [mail("recipient")],
+          subject: "HTML regression",
+          body: "Plain version",
+          htmlBody: "<p>HTML version</p>",
+        },
+      });
+      expect(out.isError).not.toBe(true);
+      expect(sendSpy).toHaveBeenCalledOnce();
+      const call = sendSpy.mock.calls[0] as unknown as [{ requestBody: { raw: string } }];
+      const raw = Buffer.from(call[0].requestBody.raw, "base64url").toString("utf8");
+      expect(raw).toContain("Content-Type: multipart/alternative;");
+      expect(raw).toContain("Content-Type: text/plain;");
+      expect(raw).toContain("Content-Type: text/html;");
+      expect(raw).toContain("<p>HTML version</p>");
+    } finally {
+      await close();
+    }
+  });
+});
+
+describe("registerMessagingTools — HTML handler regressions", () => {
+  it.each(["draft_email", "update_draft", "reply_all", "reply_to_email"])(
+    "%s passes both body alternatives to Gmail without mimeType",
+    async (name) => {
+      const { gmail, sendSpy } = makeMockGmail([
+        { name: "From", value: mail("alice") },
+        { name: "To", value: mail("me") },
+        { name: "Subject", value: "HTML regression" },
+        { name: "Message-ID", value: `<${mail("original")}>` },
+      ]);
+      const draftSpy = vi.fn(() => Promise.resolve({ data: { id: "D1", message: { id: "M1" } } }));
+      gmail.users.drafts = {
+        create: draftSpy,
+        update: draftSpy,
+      } as unknown as gmail_v1.Gmail["users"]["drafts"];
+      const { client, close } = await makeClient(gmail);
+      try {
+        const out = await client.callTool({
+          name,
+          arguments: {
+            ...(name.startsWith("reply_")
+              ? { messageId: "M1" }
+              : { to: [mail("recipient")], subject: "HTML regression" }),
+            ...(name === "update_draft" ? { id: "D1" } : {}),
+            body: "Plain version",
+            htmlBody: "<p>HTML version</p>",
+          },
+        });
+        expect(out.isError).not.toBe(true);
+        const spy = name.startsWith("reply_") ? sendSpy : draftSpy;
+        expect(spy).toHaveBeenCalledOnce();
+        const call = spy.mock.calls[0] as unknown as [
+          {
+            requestBody: { raw: string; message: { raw: string } };
+          },
+        ];
+        const encoded = name.startsWith("reply_")
+          ? call[0].requestBody.raw
+          : call[0].requestBody.message.raw;
+        const raw = Buffer.from(encoded, "base64url").toString("utf8");
+        expect(raw).toContain("Content-Type: multipart/alternative;");
+        expect(raw).toContain("Content-Type: text/plain;");
+        expect(raw).toContain("Content-Type: text/html;");
+        expect(raw).toContain("Plain version");
+        expect(raw).toContain("<p>HTML version</p>");
+      } finally {
+        await close();
+      }
+    },
+  );
+
+  it("send_email includes HTML without mimeType when attaching a jailed file", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "gmail-handler-html-"));
+    const { gmail, sendSpy } = makeMockGmail([]);
+    const { client, close } = await makeClient(gmail);
+    try {
+      vi.stubEnv("GMAIL_MCP_ATTACHMENT_DIR", dir);
+      resetJailDirectoryCache();
+      const file = path.join(dir, "fixture.txt");
+      writeFileSync(file, "Attachment content");
+      const out = await client.callTool({
+        name: "send_email",
+        arguments: {
+          to: [mail("recipient")],
+          subject: "HTML attachment regression",
+          body: "Plain version",
+          htmlBody: "<p>HTML version</p>",
+          attachments: [file],
+        },
+      });
+      expect(out.isError).not.toBe(true);
+      expect(sendSpy).toHaveBeenCalledOnce();
+      const call = sendSpy.mock.calls[0] as unknown as [{ requestBody: { raw: string } }];
+      const raw = Buffer.from(call[0].requestBody.raw, "base64url").toString("utf8");
+      expect(raw).toContain("Content-Type: multipart/mixed;");
+      expect(raw).toContain("Content-Disposition: attachment;");
+      expect(raw).toContain("Content-Type: multipart/alternative;");
+      expect(raw).toContain("Content-Type: text/plain;");
+      expect(raw).toContain("Content-Type: text/html;");
+      expect(raw).toContain("<p>HTML version</p>");
+    } finally {
+      await close();
+      resetJailDirectoryCache();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("send_email respects explicit text/plain despite htmlBody", async () => {
+    const { gmail, sendSpy } = makeMockGmail([]);
+    const { client, close } = await makeClient(gmail);
+    try {
+      const out = await client.callTool({
+        name: "send_email",
+        arguments: {
+          to: [mail("recipient")],
+          subject: "Plain text regression",
+          body: "Plain version",
+          htmlBody: "<p>HTML version</p>",
+          mimeType: "text/plain",
+        },
+      });
+      expect(out.isError).not.toBe(true);
+      expect(sendSpy).toHaveBeenCalledOnce();
+      const call = sendSpy.mock.calls[0] as unknown as [{ requestBody: { raw: string } }];
+      const raw = Buffer.from(call[0].requestBody.raw, "base64url").toString("utf8");
+      expect(raw).toContain("Content-Type: text/plain;");
+      expect(raw).toContain("Plain version");
+      expect(raw).not.toContain("Content-Type: text/html");
+      expect(raw).not.toContain("multipart/alternative");
+      expect(raw).not.toContain("<p>HTML version</p>");
     } finally {
       await close();
     }

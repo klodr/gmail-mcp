@@ -81,6 +81,13 @@ scope. A trivial smoke test (e.g. `list_email_labels` if `gmail.readonly`
 is granted, or a `--dry-run` send if available) confirms end-to-end OAuth
 works.
 
+For `send_email`, `draft_email`, `update_draft`, `reply_all`, and
+`reply_to_email`, omitting `mimeType` selects `multipart/alternative` when
+`htmlBody` is supplied, otherwise `text/plain`. Explicit `mimeType: "text/plain"`
+forces text only and ignores `htmlBody`, including with attachments. Explicit
+`text/html` with `htmlBody` includes both versions; without `htmlBody`, `body`
+supplies the HTML. With attachments, the text version is also retained.
+
 ## Things the assistant should NOT do
 
 - Never request scopes the user didn't ask for. Default to the smallest
