@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.6](https://github.com/klodr/gmail-mcp/compare/v3.0.5...v3.0.6) (2026-12-07)
+
+
+### Changed
+
+* **deps:** bump dev-dependencies (lockfile) ([#384](https://github.com/klodr/gmail-mcp/issues/384)) ([d7e6bec](https://github.com/klodr/gmail-mcp/commit/d7e6becafb1433b1fe32ee64ffe72126a97ea57b))
+
 ## [3.0.5](https://github.com/klodr/gmail-mcp/compare/v3.0.4...v3.0.5) (2026-12-03)
 
 
