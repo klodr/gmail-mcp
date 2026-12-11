@@ -134,7 +134,11 @@
       "prettier --write",
       "yamllint"
     ],
-    "*.md": [
+    "./CHANGELOG.md": [
+      "prettier --write",
+      "cspell --no-progress --dot --gitignore --config cspell.config.yaml --no-must-find-files"
+    ],
+    "{*/**/*.md,!(CHANGELOG).md,CHANGELOG?*.md}": [
       "prettier --write",
       "markdownlint-cli2",
       "cspell --no-progress --dot --gitignore --config cspell.config.yaml --no-must-find-files"

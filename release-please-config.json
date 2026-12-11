@@ -36,6 +36,10 @@
     {
       "type": "generic",
       "path": "src/server.ts"
+    },
+    {
+      "type": "generic",
+      "path": "CITATION.cff"
     }
   ],
   "packages": {
