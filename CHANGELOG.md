@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+SemVer 2.0.0 applies as of 3.0.7. For this MCP server, a breaking change,
+which calls for a new major version, is a tool removed or renamed, a parameter
+that becomes required, or an output format or configuration that is no longer
+compatible.
+
 ## [3.0.7](https://github.com/klodr/gmail-mcp/compare/v3.0.6...v3.0.7) (2026-12-10)
 
 
