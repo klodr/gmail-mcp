@@ -29,7 +29,7 @@ import {
 // Mirrors the same convention used in
 // klodr/mercury-invoicing-mcp/src/server.ts:VERSION and
 // klodr/faxdrop-mcp/src/server.ts:VERSION.
-export const VERSION = "3.0.8"; // x-release-please-version
+export const VERSION = "4.0.13"; // x-release-please-version
 
 export interface ServerOptions {
   /**
