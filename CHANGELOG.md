@@ -10,6 +10,18 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [3.0.8](https://github.com/klodr/gmail-mcp/compare/v3.0.7...v3.0.8) (2026-12-12)
+
+
+### Changed
+
+* **deps:** bump @googleapis/gmail, eslint and type packages ([#391](https://github.com/klodr/gmail-mcp/issues/391)) ([7c43b58](https://github.com/klodr/gmail-mcp/commit/7c43b585d944a1be346f6f9fc2bd2e74f7a08f91))
+
+
+### Documentation
+
+* state that SemVer 2.0.0 applies as of 3.0.7 ([#389](https://github.com/klodr/gmail-mcp/issues/389)) ([1667666](https://github.com/klodr/gmail-mcp/commit/1667666475ba0e17e452d55d53266da3d826a93c))
+
 ## [3.0.7](https://github.com/klodr/gmail-mcp/compare/v3.0.6...v3.0.7) (2026-12-10)
 
 
