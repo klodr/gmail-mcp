@@ -119,7 +119,10 @@
     "google-auth-library": "$google-auth-library",
     "katex": "^0.18.2",
     "markdown-it": "^15.0.3",
-    "re2js": "^2.8.7"
+    "re2js": "^2.8.7",
+    "@codecov/bundler-plugin-core": {
+      "zod": "^4.6.7"
+    }
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs,mts}": [
