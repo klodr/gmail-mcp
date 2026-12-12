@@ -697,7 +697,6 @@ export async function createEmailWithNodemailer(
   // Create a nodemailer transporter (we won't actually send, just generate the message)
   const transporter = createTransport({
     streamTransport: true,
-    newline: "unix",
     buffer: true,
   });
 
