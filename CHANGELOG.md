@@ -11,6 +11,18 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.0.13](https://github.com/klodr/gmail-mcp/compare/v3.0.8...v4.0.13) (2026-12-12)
+
+
+### Changed
+
+* **deps:** resolve npm audit high advisory on dev-only zod 3 ([#392](https://github.com/klodr/gmail-mcp/issues/392)) ([d07e8e9](https://github.com/klodr/gmail-mcp/commit/d07e8e9f73e724d2a8e1cd1ea226079da0d7c846))
+
+
+### Documentation
+
+* apply SemVer 2.0.0 from 4.0.13 and fix version numbering ([#394](https://github.com/klodr/gmail-mcp/issues/394)) ([059215a](https://github.com/klodr/gmail-mcp/commit/059215a39632c0c68151b01d48d199ef0bad27a1))
+
 ## [3.0.8](https://github.com/klodr/gmail-mcp/compare/v3.0.7...v3.0.8) (2026-12-12)
 
 
