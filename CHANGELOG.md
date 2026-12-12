@@ -11,6 +11,18 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.0.14](https://github.com/klodr/gmail-mcp/compare/v4.0.13...v4.0.14) (2026-12-12)
+
+
+### Fixed
+
+* emit CRLF line endings in messages with attachments ([#396](https://github.com/klodr/gmail-mcp/issues/396)) ([dabf6fa](https://github.com/klodr/gmail-mcp/commit/dabf6fad6481d8267971e8c83568bc26d98169f0))
+
+
+### Documentation
+
+* add versioning and language rules to AGENTS.md ([#395](https://github.com/klodr/gmail-mcp/issues/395)) ([3f6d8e2](https://github.com/klodr/gmail-mcp/commit/3f6d8e2569781bb0446feab2b9053fdc47c11e8e))
+
 ## [4.0.13](https://github.com/klodr/gmail-mcp/compare/v3.0.8...v4.0.13) (2026-12-12)
 
 
