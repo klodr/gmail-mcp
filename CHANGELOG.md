@@ -5,7 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-SemVer 2.0.0 applies as of 3.0.7. For this MCP server, a breaking change,
+SemVer 2.0.0 applies as of 4.0.13; numbering corrected (the versions 3.0.7 and
+earlier, published on npm, keep their numbers and are superseded by 4.0.13). For this MCP server, a breaking change,
 which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
