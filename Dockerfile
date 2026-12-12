@@ -18,7 +18,7 @@
 # Version is a build-arg so the release workflow can pass the
 # package.json version without the Dockerfile hard-coding anything.
 
-FROM node:26.12.0-alpine@sha256:6f08a523443ddedf52941874c203475b0ad503e859ad70cb26ab8be9a517dbd5 AS build
+FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS build
 
 WORKDIR /app
 
@@ -31,7 +31,7 @@ RUN npm run build \
     && npm prune --omit=dev
 
 
-FROM node:26.12.0-alpine@sha256:6f08a523443ddedf52941874c203475b0ad503e859ad70cb26ab8be9a517dbd5 AS runtime
+FROM node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS runtime
 
 ARG VERSION=0.0.0
 
