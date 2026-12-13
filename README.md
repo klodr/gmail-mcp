@@ -58,8 +58,8 @@ Checked on 2026-12-13 against [Google's documentation](https://developers.google
 | Permanent delete, batch operations | Not listed | Not listed | ✅ |
 | Delete a draft, label or filter | Not listed | Not listed | ✅ |
 | Download an email or attachments to disk | Not listed | Opens attachments to read them (about 12 MB each); no download to disk listed | ✅ (`json`/`eml`/`txt`/`html`, attachments, ZIP) |
-| Human approval | Approval prompts through MCP form elicitation, enforced by the client | Asked before each send by default, outside Auto mode; Team and Enterprise owners can let members skip the prompt | Optional recipient pairing confirmed by the human; the model cannot extend it |
-| Recipient allowlist, write caps, path jails, audit log | Not listed | Not listed | ✅ (in the server) |
+| Human approval | Server-side approval prompts through MCP form elicitation where the client supports it, depending on user and administrator policies | Asked before each send by default, outside Auto mode; Team and Enterprise owners can let members skip the prompt | Optional recipient pairing confirmed by the human; the model cannot extend it |
+| Recipient allowlist, write caps, path jails, audit log | Not listed (audit logging is documented only as a Workspace administrator control) | Not listed | ✅ (in the server) |
 | Authentication | OAuth 2.0 with your own Google Cloud project (Gmail API and `gmailmcp.googleapis.com` enabled; client flagged "Use this client for an AI-powered agent") | Connect your Google account from Claude | OAuth 2.0 with your own Google Cloud project; least-privilege `--scopes` |
 | License | Proprietary hosted service | Proprietary hosted service | MIT, open source |
 
