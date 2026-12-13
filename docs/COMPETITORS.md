@@ -13,9 +13,9 @@ We maintain it honestly. If a repo here has evolved or we got something wrong, o
 Both postdate the April snapshot of this page and are the first thing to consider for supervised, everyday use. Checked on 2026-12-13.
 
 - **Google official Gmail MCP server** — remote, hosted by Google, endpoint `https://gmailmcp.googleapis.com/mcp/v1` (answers `405` to a plain `GET`, as a streamable-HTTP MCP endpoint does). Two tool sets per [Google's reference](https://developers.google.com/workspace/gmail/api/reference/mcp) (last updated 2026-11-26): `/mcp/v1` with 30 tools and `/mcp/v1self` with 25 (no `send_message`, `reply` or `forward`, no sensitive-label tools). Covers drafts, send, reply, forward, search, threads, labels, filters (create, list), spam and untrash. OAuth 2.0 with your own Google Cloud project and a client flagged "Use this client for an AI-powered agent" ([setup guide](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server)). Google notes that some Workspace MCP tools are still rolling out. No permanent delete, batch operation, delete of a draft, label or filter, or download to disk appears in the tool list; no server-side recipient allowlist, write cap, path jail or audit log is documented. Proprietary hosted service; no self-hosting.
-- **Claude Gmail connector** — built into the Claude apps ([Help Center](https://support.claude.com/en/articles/10166901)): search and read, draft, send, reply, forward, labels and threads, list drafts, open attachments (about 12 MB each). Claude asks for approval before each send, outside Auto mode. No published tool list or source.
+- **Claude Gmail connector** — built into the Claude apps ([Help Center](https://support.claude.com/en/articles/10166901)): search and read, draft, send, reply, forward, labels and threads, list drafts, open attachments (about 12 MB each). By default, outside Auto mode, Claude asks for approval before each send; on Team and Enterprise plans, owners can let members allow these actions without asking each time. No published tool list or source.
 
-Where `klodr/gmail-mcp` stands relative to them: a local, MIT-licensed complement for autonomous agents (see the [README](../README.md#why-this-mcp)). For simple supervised use, the official offerings are the simpler choice. The official tool list is worth re-reading every quarter.
+Where `klodr/gmail-mcp` stands relative to them: a local, MIT-licensed complement for autonomous agents (see the [README](../README.md#-why-this-mcp)). For simple supervised use, the official offerings are the simpler choice. The official tool list is worth re-reading every quarter.
 
 ## Method
 
@@ -28,7 +28,7 @@ Scope: 29 standalone Gmail-MCP repositories (April 2026) + the forks of the Gong
 
 ## Fork lineage of klodr/gmail-mcp
 
-The comparison table in the [README](../README.md#why-this-mcp) already covers the direct lineage:
+The comparison table in the [README](../README.md#-why-this-mcp) already covers the direct lineage:
 
 - [GongRzhe/Gmail-MCP-Server](https://github.com/GongRzhe/Gmail-MCP-Server) — 1,171★, original server, **ARCHIVED** (archived 2026-03-03; last push August 2025; 32 PRs still open). Still on npm as `@gongrzhe/server-gmail-autoauth-mcp` 1.1.11 (published 2025-08-06).
 - [ArtyMcLabin/Gmail-MCP-Server](https://github.com/ArtyMcLabin/Gmail-MCP-Server) — 258★, active TypeScript port, merged long-pending community fixes. Published on npm as `@artymclabin/gmail-mcp` (1.2.4, 2026-11-01; last push 2026-12-11).
