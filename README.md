@@ -23,7 +23,7 @@
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/klodr)
 
 > [!NOTE]
-> Hardened + enhanced fork of [GongRzhe/Gmail-MCP-Server](https://github.com/GongRzhe/Gmail-MCP-Server) (archived 2026-03-03), via [ArtyMcLabin/Gmail-MCP-Server](https://github.com/ArtyMcLabin/Gmail-MCP-Server). Since the divergence point: **180+ commits** and an extensive rewrite — security hardening, Gmail-surface improvements (reply-all, send-as alias, thread-level tools, download-to-disk, recipient pairing, batch ops with retry…), supply-chain hygiene, and CI gating. Every PR goes through CodeRabbit + dual-model Qodo Merge before merge. See [SECURITY.md](.github/SECURITY.md) for the controls and threat model, and the [comparison table](#-why-this-mcp) below for the parent-forks delta.
+> Hardened + enhanced fork of [GongRzhe/Gmail-MCP-Server](https://github.com/GongRzhe/Gmail-MCP-Server) (archived 2026-03-03), via [ArtyMcLabin/Gmail-MCP-Server](https://github.com/ArtyMcLabin/Gmail-MCP-Server). Since the divergence point: **180+ commits** and an extensive rewrite — security hardening, Gmail-surface improvements (reply-all, send-as alias, thread-level tools, download-to-disk, recipient pairing, batch ops with retry…), supply-chain hygiene, and CI gating. Every PR goes through CodeRabbit + dual-model Qodo Merge before merge. See [SECURITY.md](.github/SECURITY.md) for the controls and threat model, and the [comparison tables](#-why-this-mcp) below for the delta with Google's official server and with the parent forks.
 
 A Model Context Protocol (MCP) server that lets AI assistants (Claude Desktop, Claude Code, Cursor, Continue, OpenClaw…) read and manage a Gmail account through scope-gated tools. Exposes the Gmail v1 API surface you actually need (messages, threads, labels, filters, attachments, drafts, reply-all) behind a single `npx` install.
 
@@ -32,14 +32,40 @@ A Model Context Protocol (MCP) server that lets AI assistants (Claude Desktop, C
 >
 > - **Secure** — input sanitization, recipient pairing, rate limiting, sender resolution, and audit logging are enforced *in the server* (not in the operator's attention). The Gmail surface is mediated, not exposed raw.
 > - **Autonomous** — designed to stay safe when no human is watching every action. Different threat model from upstream's "I use it daily in my own workflow"; the in-process middleware is what bridges that gap.
-> - **Tested** — 945 vitest cases across 43 files, **99.37%** statement coverage (91% branch), plus a fast-check property-based fuzz suite and a dedicated hardening test file.
-> - **Resilient under acceleration** — 17 CI/CD workflows (CodeQL, OSV, Gitleaks, leak-detect, Scorecard, Socket, SLSA, lockfile lint, signed releases…) track the security ecosystem at the pace it actually changes — days, sometimes hours. Recent concrete instance: **qs CVE-2026-8723**, surfaced and shipped within hours of the public advisory across the klodr/* MCP family.
+> - **Tested** — 1,024 vitest cases across 46 files, **99.26%** statement coverage (90.86% branch), plus a fast-check property-based fuzz suite and a dedicated hardening test file.
+> - **Resilient under acceleration** — 19 CI/CD workflows (CodeQL, OSV, Gitleaks, leak-detect, Scorecard, Socket, SLSA, lockfile lint, signed releases…) track the security ecosystem at the pace it actually changes — days, sometimes hours. Recent concrete instance: **qs CVE-2026-8723**, surfaced and shipped within hours of the public advisory across the klodr/* MCP family.
 >
 > Full rationale and the per-tool design trade-offs live in [`docs/DESIGN_DECISIONS.md`](docs/DESIGN_DECISIONS.md).
 
 ## ✨ Why this MCP?
 
-Comparison of the three maintained forks of the original Gmail MCP server, focusing on what an agent platform actually needs — prompt-injection safety, supply-chain integrity, and operational hygiene:
+Google now runs an official, hosted Gmail MCP server (`https://gmailmcp.googleapis.com/mcp/v1`, 30 tools; a 25-tool `/mcp/v1self` variant without sending), and the Claude apps ship a Gmail connector. For supervised, everyday use (search, read, draft, send, reply, label, trash) either of them is the simplest choice: nothing to install or maintain. **If that is your use case, use them.**
+
+`klodr/gmail-mcp` targets a different need: a **local, open-source (MIT) server hardened for autonomous agents**. It adds what the hosted server does not list among its tools — permanent delete and batch operations, local downloads (email export, attachments, ZIP), full draft, label and filter management — and enforces its safeguards inside the server (recipient pairing, write caps, path jails, forwarding-filter refusal, audit log), for the case where no human watches every action.
+
+### Official offerings
+
+Checked on 2026-12-13 against [Google's documentation](https://developers.google.com/workspace/gmail/api/reference/mcp) (page last updated 2026-11-26; Google notes that some Workspace MCP tools are still rolling out) and the [Claude Help Center](https://support.claude.com/en/articles/10166901). Where a capability is absent from a vendor's documented tool list, it is marked "not listed": it may exist undocumented.
+
+| | [Google official Gmail MCP](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) | [Claude Gmail connector](https://support.claude.com/en/articles/10166901) | **klodr/gmail-mcp** (this repo) |
+|---|---|---|---|
+| Hosting | Remote, hosted by Google; no self-hosting | Hosted service built into the Claude apps | Local (stdio) on your machine; no additional service between your agent and the Gmail API |
+| Tools | 30 on `/mcp/v1`, 25 on `/mcp/v1self` (no send, reply or forward) | Search and read, draft, send, reply, forward, labels and threads, list drafts | 36 (filtered by the OAuth scopes granted) |
+| Send, draft, read, search, labels, reply, forward | ✅ | ✅ | ✅ |
+| Filters | Create, list | Not listed | Create, list, get, delete, templates |
+| Spam, untrash | ✅ (`mark_*_spam`, `unmark_*_spam`, `untrash_*`) | Not listed | `move_to_spam`, `move_to_spam_batch`; no untrash tool |
+| Dedicated reply-all tool | Not listed | Not listed | ✅ |
+| Permanent delete, batch operations | Not listed | Not listed | ✅ |
+| Delete a draft, label or filter | Not listed | Not listed | ✅ |
+| Download an email or attachments to disk | Not listed | Opens attachments to read them (about 12 MB each); no download to disk listed | ✅ (`json`/`eml`/`txt`/`html`, attachments, ZIP) |
+| Human approval | Server-side approval prompts through MCP form elicitation where the client supports it, depending on user and administrator policies | Asked before each send by default, outside Auto mode; Team and Enterprise owners can let members skip the prompt | Optional recipient pairing confirmed by the human; the model cannot extend it |
+| Recipient allowlist, write caps, path jails, audit log | Not listed (audit logging is documented only as a Workspace administrator control) | Not listed | ✅ (in the server) |
+| Authentication | OAuth 2.0 with your own Google Cloud project (Gmail API and `gmailmcp.googleapis.com` enabled; client flagged "Use this client for an AI-powered agent") | Connect your Google account from Claude | OAuth 2.0 with your own Google Cloud project; least-privilege `--scopes` |
+| License | Proprietary hosted service | Proprietary hosted service | MIT, open source |
+
+### Lineage of this repository
+
+Comparison of the three lineages of the original Gmail MCP server (the original is archived), focusing on what an agent platform actually needs — prompt-injection safety, supply-chain integrity, and operational hygiene:
 
 | Capability | [GongRzhe/Gmail-MCP-Server](https://github.com/GongRzhe/Gmail-MCP-Server) (original, unmaintained) | [ArtyMcLabin/Gmail-MCP-Server](https://github.com/ArtyMcLabin/Gmail-MCP-Server) (intermediate fork) | **klodr/gmail-mcp** (this repo) |
 |---|:---:|:---:|:---:|
@@ -84,32 +110,32 @@ Comparison of the three maintained forks of the original Gmail MCP server, focus
 | Tool annotations (`readOnlyHint` / `destructiveHint` / `idempotentHint`) | ❌ | ✅ | ✅ |
 | `llms-install.md` (LLM-readable install guide) | ❌ | ❌ | ✅ |
 | **Publishing / discoverability** | | | |
-| Published on npm | ❌ stale — no future releases (repo archived) | ❌ (consumed as a GitHub install from the intermediate fork) | ✅ dedicated scoped package, signed releases |
-| Active maintenance (last 30 d) | ❌ (archived 2026-03-03) | ⚠️ sporadic | ✅ daily review cycle (CodeRabbit + human) |
+| Published on npm | ⚠️ `@gongrzhe/server-gmail-autoauth-mcp` 1.1.11, last published 2025-08-06; no future releases (repo archived) | ✅ `@artymclabin/gmail-mcp` 1.2.4 (OIDC trusted publishing) | ✅ `@klodr/gmail-mcp`, dedicated scoped package, signed releases |
+| Active maintenance (last 30 d) | ❌ (archived 2026-03-03) | ✅ last push 2026-12-11 (latest release 1.2.4, 2026-11-01) | ✅ daily review cycle (CodeRabbit + human) |
 | **Supply-chain integrity** | | | |
 | Node.js floor | ❌ `>=14` ([EOL April 2023](https://nodejs.org/en/about/previous-releases)) | ❌ `>=14` ([EOL April 2023](https://nodejs.org/en/about/previous-releases)) | ✅ `>=24.18.1` (tested on Node 24 and 26) |
 | CI: CodeQL Advanced (`javascript-typescript` + `actions`) | ❌ | ❌ | ✅ |
 | CI: OpenSSF Scorecard (weekly scan + badge) | ❌ | ❌ | ✅ |
 | CI: Socket Security supply-chain alerts | ❌ | ❌ | ✅ |
 | CI: CodeRabbit assertive reviews on every PR | ❌ | ❌ | ✅ |
-| Release: signed builds (Sigstore + SLSA in-toto attestation + npm provenance) | ❌ | ❌ | ✅ |
+| Release: signed builds (Sigstore + SLSA in-toto attestation + npm provenance) | ❌ | ⚠️ npm provenance only | ✅ |
 | Release: single-file ESM bundle | ❌ | ❌ | ✅ |
 | **Testing** | | | |
-| Unit/property tests | ❌ (0 tests) | ⚠️ (97 tests) | ✅ (**945 tests**, 43 files) |
-| Statement coverage across `src/**` | 0% | 16.14% | **99.37%** (91% branch) |
+| Unit/property tests | ❌ (0 tests) | ⚠️ (158 tests, 8 files) | ✅ (**1,024 tests**, 46 files) |
+| Statement coverage across `src/**` | 0% | 20.33% | **99.26%** (90.86% branch) |
 | Fast-check property-based fuzz suite | ❌ | ❌ | ✅ |
 | Hardening-specific test file (jails, CRLF, O_EXCL) | ❌ | ❌ | ✅ |
 | **CI/CD hardening** | | | |
 | Shell-injection-safe GitHub Actions workflows | ❌ | ✅ | ✅ |
 | Workflows use least-privilege `permissions:` scopes | ❌ | ✅ | ✅ |
-| All GitHub Actions pinned by full commit SHA | ❌ | ❌ | ✅ |
+| All GitHub Actions pinned by full commit SHA | ❌ | ⚠️ `ci.yml` only | ✅ |
 | **Operational** | | | |
 | `CHANGELOG.md` (Keep-a-Changelog) | ❌ | ❌ | ✅ |
 | `SECURITY.md` (vulnerability reporting) | ❌ | ❌ | ✅ |
 
-`klodr/gmail-mcp` is the only one of the three with **(a)** source-path jails that make prompt-injection attachment exfiltration inert, **(b)** outbound guard rails a hostile email cannot talk the model past — an optional recipient allowlist the model cannot extend through gmail-mcp, no forwarding filters, write caps that count every message — **(c)** a modern supply chain (Scorecard, Socket, Sigstore), and **(d)** an in-repo review policy (`.coderabbit.yaml`) that every PR must pass before merge.
+Among the three lineages, `klodr/gmail-mcp` is the only one with **(a)** source-path jails that make prompt-injection attachment exfiltration inert, **(b)** outbound guard rails a hostile email cannot talk the model past — an optional recipient allowlist the model cannot extend through gmail-mcp, no forwarding filters, write caps that count every message — **(c)** a modern supply chain (Scorecard, Socket, Sigstore), and **(d)** an in-repo review policy (`.coderabbit.yaml`) that every PR must pass before merge. Compared with Google's official server, it is a local, auditable complement for autonomous agents; it does not replace the hosted server for simple supervised use.
 
-Fork columns checked against the code of [GongRzhe `a890d19`](https://github.com/GongRzhe/Gmail-MCP-Server/commit/a890d19) (2025-08-06, archived) and [ArtyMcLabin `83e8daf`](https://github.com/ArtyMcLabin/Gmail-MCP-Server/commit/83e8daf) (`main`, 2026-08-12).
+Fork columns checked against the code of [GongRzhe `a890d19`](https://github.com/GongRzhe/Gmail-MCP-Server/commit/a890d19) (2025-08-06, archived) and [ArtyMcLabin `adf8b57`](https://github.com/ArtyMcLabin/Gmail-MCP-Server/commit/adf8b57) (`main`, 2026-11-01, v1.2.4); test counts and coverage re-measured on 2026-12-13 on both the fork's `main` and this repository's `main` (version 4.0.14).
 
 ## 📦 Installation
 
@@ -242,7 +268,7 @@ Configure each module via the env vars below:
 
 The exact set depends on the OAuth scopes granted at `auth` time. Full catalog:
 
-- **Messages** — `send_email`, `draft_email`, `read_email`, `search_emails`, `modify_email`, `delete_email`, `download_email`, `download_attachment`, `download_all_attachments`, `batch_modify_emails`, `batch_delete_emails`, `reply_all`, `reply_to_email`, `forward_email`
+- **Messages** — `send_email`, `draft_email`, `read_email`, `search_emails`, `modify_email`, `delete_email`, `download_email`, `download_attachment`, `download_all_attachments`, `batch_modify_emails`, `batch_delete_emails`, `move_to_spam`, `move_to_spam_batch`, `reply_all`, `reply_to_email`, `forward_email`
 - **Drafts** — `list_drafts`, `get_draft`, `update_draft`, `delete_draft`, `send_draft` (full `users.drafts.*` surface; `draft_email` above creates the initial draft)
 - **Threads** — `get_thread`, `list_inbox_threads`, `get_inbox_with_threads`, `modify_thread`
 - **Labels** — `list_email_labels`, `create_label`, `update_label`, `delete_label`, `get_or_create_label`
@@ -276,7 +302,7 @@ See [ROADMAP.md](docs/ROADMAP.md).
 
 ### Wider Gmail-MCP landscape
 
-29 standalone repositories and 349 forks of the original GongRzhe server are reviewed in [docs/COMPETITORS.md](./docs/COMPETITORS.md) — which ideas we borrowed, which we chose not to, and where `klodr/gmail-mcp` sits on the maturity axes.
+Google's [official Gmail MCP server](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) and the Claude Gmail connector come first (see the [comparison above](#-why-this-mcp)). Beyond them, [docs/COMPETITORS.md](./docs/COMPETITORS.md) reviews the community landscape — 29 standalone repositories (April 2026 snapshot) and the forks of the original GongRzhe server (424 on 2026-12-13): which ideas we borrowed, which we chose not to, and where `klodr/gmail-mcp` sits on the maturity axes.
 
 ## 🤝 Contributing
 

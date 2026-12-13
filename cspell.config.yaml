@@ -94,6 +94,7 @@ words:
   - gitignore
   - github-actions
   - gitleaks
+  - gmailmcp
   - googleapi
   - gpgsign
   - homebrew
