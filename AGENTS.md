@@ -2,7 +2,7 @@
 
 This repository is **gmail-mcp** — a Model Context Protocol server that
 exposes the Gmail v1 API to AI assistants behind scope-gated tools
-(~33 tools across messages, threads, labels, filters, drafts,
+(36 tools across messages, threads, labels, filters, drafts,
 downloads, batch ops). It is a hardened + enhanced fork of
 [GongRzhe/Gmail-MCP-Server](https://github.com/GongRzhe/Gmail-MCP-Server)
 (archived) via
