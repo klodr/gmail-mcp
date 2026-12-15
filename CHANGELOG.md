@@ -11,6 +11,19 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.0.15](https://github.com/klodr/gmail-mcp/compare/v4.0.14...v4.0.15) (2026-12-15)
+
+
+### Changed
+
+* bump actions/setup-node from 7.1.0 to 7.2.0 in the github-actions group ([#399](https://github.com/klodr/gmail-mcp/issues/399)) ([e988f4b](https://github.com/klodr/gmail-mcp/commit/e988f4b4dfafdc2cb4b712ec90b63966dd518c35))
+* **deps:** bump minor and patch dependencies ([#400](https://github.com/klodr/gmail-mcp/issues/400)) ([7addb2c](https://github.com/klodr/gmail-mcp/commit/7addb2cff752785107edde373d4374fba5636774))
+
+
+### Documentation
+
+* compare with Google's official Gmail MCP and refresh figures ([#398](https://github.com/klodr/gmail-mcp/issues/398)) ([24294cf](https://github.com/klodr/gmail-mcp/commit/24294cfaf3abcd77a65e1ff392c85549ae82951a))
+
 ## [4.0.14](https://github.com/klodr/gmail-mcp/compare/v4.0.13...v4.0.14) (2026-12-12)
 
 
