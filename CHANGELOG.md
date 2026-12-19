@@ -11,6 +11,14 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.0.16](https://github.com/klodr/gmail-mcp/compare/v4.0.15...v4.0.16) (2026-12-19)
+
+
+### Changed
+
+* **deps:** bump eslint-plugin-import-x to 4.20.3 (lockfile) ([149b2d8](https://github.com/klodr/gmail-mcp/commit/149b2d86acb4b0c32fc595fcfa21fd68edcdb1bc))
+* **deps:** bump mcp sdk and dev tooling ([#405](https://github.com/klodr/gmail-mcp/issues/405)) ([32a16af](https://github.com/klodr/gmail-mcp/commit/32a16afea6aa2e5b16eba8008955da4ae189b55a))
+
 ## [4.0.15](https://github.com/klodr/gmail-mcp/compare/v4.0.14...v4.0.15) (2026-12-15)
 
 
