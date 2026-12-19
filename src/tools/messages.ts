@@ -154,26 +154,46 @@ export function registerMessageTools(
         maxResults: args.maxResults || 10,
       });
       const messages = response.data.messages || [];
-      const results = await Promise.all(
-        messages.map(async (msg) => {
-          const detail = await gmail.users.messages.get({
-            userId: "me",
-            // Gmail's `messages.list` always returns `id` on each item;
-            // the type marks it optional out of an abundance of caution.
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            id: msg.id!,
-            format: "metadata",
-            metadataHeaders: ["Subject", "From", "Date"],
-          });
-          const headers = detail.data.payload?.headers || [];
-          return {
-            id: msg.id,
-            subject: headers.find((h) => h.name === "Subject")?.value || "",
-            from: headers.find((h) => h.name === "From")?.value || "",
-            date: headers.find((h) => h.name === "Date")?.value || "",
-          };
-        }),
-      );
+      // Fetch message metadata in chunks to stay under Gmail's
+      // per-user quota ("Units per minute per user"). The previous
+      // unbounded Promise.all fired one messages.get per result in
+      // parallel, which burst past the quota whenever a poll caught
+      // a batch of new mail (observed 2026-12-15/16 as repeated
+      // GmailToolError failures in the gmail-assistant cron jobs).
+      const results: {
+        id: string;
+        subject: string;
+        from: string;
+        date: string;
+      }[] = [];
+      const CHUNK_SIZE = 10;
+      const CHUNK_PAUSE_MS = 500;
+      for (let index = 0; index < messages.length; index += CHUNK_SIZE) {
+        const chunk = messages.slice(index, index + CHUNK_SIZE);
+        const chunkResults = await Promise.all(
+          chunk.map(async (msg) => {
+            const detail = await gmail.users.messages.get({
+              userId: "me",
+              // Gmail's `messages.list` always returns `id` on each item;
+              // the type marks it optional out of an abundance of caution.
+              id: msg.id ?? "",
+              format: "metadata",
+              metadataHeaders: ["Subject", "From", "Date"],
+            });
+            const headers = detail.data.payload?.headers || [];
+            return {
+              id: msg.id ?? "",
+              subject: headers.find((h) => h.name === "Subject")?.value || "",
+              from: headers.find((h) => h.name === "From")?.value || "",
+              date: headers.find((h) => h.name === "Date")?.value || "",
+            };
+          }),
+        );
+        results.push(...chunkResults);
+        if (index + CHUNK_SIZE < messages.length) {
+          await new Promise((resolve) => setTimeout(resolve, CHUNK_PAUSE_MS));
+        }
+      }
       // An empty text is ambiguous to an agent ("no matches" or "output
       // lost?"), so zero matches are stated explicitly, like the
       // `resultCount: 0` of list_inbox_threads and the `Drafts (0):` of
