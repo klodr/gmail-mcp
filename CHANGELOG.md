@@ -11,6 +11,14 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.0.17](https://github.com/klodr/gmail-mcp/compare/v4.0.16...v4.0.17) (2026-12-22)
+
+
+### Changed
+
+* bump the github-actions group with 4 updates ([#406](https://github.com/klodr/gmail-mcp/issues/406)) ([8681f0a](https://github.com/klodr/gmail-mcp/commit/8681f0a18319e3d1dc7c904d595b6470dd34e64e))
+* **deps:** update lockfile to latest minor and patch versions ([#407](https://github.com/klodr/gmail-mcp/issues/407)) ([df31757](https://github.com/klodr/gmail-mcp/commit/df317574f619114bb387b88a4b255dd7cac305cb))
+
 ## [4.0.16](https://github.com/klodr/gmail-mcp/compare/v4.0.15...v4.0.16) (2026-12-19)
 
 
