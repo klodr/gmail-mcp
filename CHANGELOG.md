@@ -11,6 +11,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.1.0](https://github.com/klodr/gmail-mcp/compare/v4.0.17...v4.1.0) (2026-12-22)
+
+
+### Added
+
+* handle a hypothetical Gmail quota refusal ([#409](https://github.com/klodr/gmail-mcp/issues/409)) ([8b4b289](https://github.com/klodr/gmail-mcp/commit/8b4b289d5a3abf24c1add207fdae25bb0e10163a))
+
 ## [4.0.17](https://github.com/klodr/gmail-mcp/compare/v4.0.16...v4.0.17) (2026-12-22)
 
 
