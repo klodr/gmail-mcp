@@ -36,7 +36,9 @@ export class QuotaError extends Error {
   }
 }
 function retryTime(message: string): string | undefined {
-  return /Retry after (\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))/i.exec(message)?.[1];
+  const raw = /Retry after (\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))/i.exec(message)?.[1];
+  const time = raw ? Date.parse(raw) : Number.NaN;
+  return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
 }
 function safeReason(reason: string): string {
   return /^[A-Za-z_]{1,64}$/.test(reason) ? reason : "unknown";
@@ -60,7 +62,7 @@ export function parseMaxRetryWaitMs(
 ): number {
   if (raw === undefined) return 45_000;
   const value = Number(raw);
-  if (Number.isSafeInteger(value) && value >= 0) return value;
+  if (raw.trim() !== "" && Number.isSafeInteger(value) && value >= 0) return value;
   log(
     "Invalid GMAIL_MCP_MAX_RETRY_WAIT_MS (must be a non-negative integer); falling back to 45000ms.",
   );
@@ -168,7 +170,9 @@ export function createQuotaOptions({
       for (let attempt = 0; ; attempt++) {
         if (opts.timeout) opts.signal = AbortSignal.timeout(opts.timeout);
         const response = await send(opts);
-        const data = (response.data ?? {}) as Payload;
+        if (response.data === null || typeof response.data !== "object")
+          response.data = { error: {} } as T;
+        const data = response.data as Payload;
         const reason = reasonFor(response.status, data);
         if (!reason) return response;
         const time = timing(

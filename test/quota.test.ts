@@ -18,7 +18,9 @@ function fixture({
   maxWaitMs = 45000,
   random = 0,
   sleep: customSleep,
+  body,
 }: {
+  body?: string | null;
   auth?: string | OAuth2Client;
   statuses?: (number | Error)[];
   reason?: string;
@@ -39,6 +41,11 @@ function fixture({
   const fetchImplementation = vi.fn(async () => {
     const status = statuses.shift() ?? 200;
     if (status instanceof Error) throw status;
+    if (status !== 200 && body !== undefined)
+      return new Response(body, {
+        status,
+        headers: { "content-type": "text/plain", "retry-after": "1" },
+      });
     return Response.json(status === 200 ? {} : { error: { message, errors: [{ reason }] } }, {
       status,
       headers: header ? { "retry-after": header } : {},
@@ -225,7 +232,10 @@ it("parses the wait budget", () => {
   const log = vi.fn();
   expect(parseMaxRetryWaitMs("0", log)).toBe(0);
   expect(parseMaxRetryWaitMs("invalid", log)).toBe(45000);
-  expect(log).toHaveBeenCalledTimes(1);
+  expect(parseMaxRetryWaitMs("", log)).toBe(45000);
+  expect(parseMaxRetryWaitMs(" \t ", log)).toBe(45000);
+  expect(log).toHaveBeenCalledTimes(3);
+  expect(log).toHaveBeenCalledWith(expect.stringContaining("falling back to 45000ms"));
 });
 
 it.each(["GET", "POST"])("does not refresh or replay a quota 403 for %s", async (method) => {
@@ -253,5 +263,18 @@ it("recognizes retry times with numeric offsets", async () => {
         },
       },
     })?.retryAt,
-  ).toBe("2026-12-22T01:00:04.000+01:00");
+  ).toBe("2026-12-22T00:00:04.000Z");
+});
+
+it.each(["quota exceeded", "", null])("handles non-object 429 body %s", async (body) => {
+  const exhausted = fixture({ body, statuses: [429], maxWaitMs: 0 });
+  const error = await exhausted.call().catch((error: unknown) => error);
+  expect(quotaRefusal(error)).toEqual({ reason: "unknown", retryAt: "2026-12-22T00:00:01.000Z" });
+  expect(exhausted.log).toHaveBeenCalledWith(expect.stringContaining("status=429"));
+  expect(exhausted.fetchImplementation).toHaveBeenCalledTimes(1);
+  const retried = fixture({ body, statuses: [429, 200] });
+  await retried.call();
+  expect(retried.fetchImplementation).toHaveBeenCalledTimes(2);
+  expect(retried.sleep).toHaveBeenCalledWith(1000);
+  expect(retried.log).toHaveBeenCalledWith(expect.stringContaining("status=429"));
 });

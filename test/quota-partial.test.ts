@@ -69,7 +69,7 @@ describe("quota partial results", () => {
     }));
     const get = vi.fn(async ({ id }: { id: string }) => {
       if (id === "missing") throw new QuotaError("rateLimitExceeded", retryAt);
-      return { data: { payload: { headers: [] }, messages: [] } };
+      return { data: { id, payload: { headers: [] }, messages: [] } };
     });
     const gmail = {
       users: { messages: { list, get }, threads: { list, get } },
@@ -86,6 +86,13 @@ describe("quota partial results", () => {
         retryAt,
         reason: "rateLimitExceeded",
       });
+      if (name === "search_emails")
+        expect(result.structuredContent).toMatchObject({ results: [{ id: "ok" }] });
+      else
+        expect(result.structuredContent).toMatchObject({
+          resultCount: 1,
+          threads: [{ threadId: "ok" }],
+        });
       expect(get).toHaveBeenCalledTimes(2);
     } finally {
       await Promise.all([client.close(), server.close()]);
