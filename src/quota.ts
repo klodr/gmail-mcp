@@ -170,9 +170,12 @@ export function createQuotaOptions({
       for (let attempt = 0; ; attempt++) {
         if (opts.timeout) opts.signal = AbortSignal.timeout(opts.timeout);
         const response = await send(opts);
-        if (response.data === null || typeof response.data !== "object")
+        if (
+          response.status === 429 &&
+          (response.data === null || typeof response.data !== "object")
+        )
           response.data = { error: {} } as T;
-        const data = response.data as Payload;
+        const data = (response.data ?? {}) as Payload;
         const reason = reasonFor(response.status, data);
         if (!reason) return response;
         const time = timing(
@@ -216,7 +219,7 @@ export function createQuotaOptions({
           return;
         }
         const data = (err.response.data ?? {}) as Payload;
-        const reason = reasonFor(429, data) ?? "unknown";
+        const reason = safeReason(reasonFor(429, data) ?? "unknown");
         const time =
           refusalTimes.get(data) ??
           timing(

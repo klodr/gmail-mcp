@@ -278,3 +278,25 @@ it.each(["quota exceeded", "", null])("handles non-object 429 body %s", async (b
   expect(retried.sleep).toHaveBeenCalledWith(1000);
   expect(retried.log).toHaveBeenCalledWith(expect.stringContaining("status=429"));
 });
+
+it.each([403, 500])("preserves plain-text non-quota %s bodies", async (status) => {
+  const f = fixture({ statuses: [status], body: "plain-text failure" });
+  await expect(f.call("POST")).rejects.toHaveProperty("response.data", "plain-text failure");
+});
+
+it("sanitizes 429 reasons in progress and quota errors", async () => {
+  const f = fixture({ statuses: [429, 429], reason: "unsafe\nreason", maxWaitMs: 1000 });
+  const sendNotification = vi.fn(async () => {});
+  const error = await runInToolCall({ _meta: { progressToken: "p" }, sendNotification }, () =>
+    f.call(),
+  ).catch((error: unknown) => error);
+  expect(quotaRefusal(error)?.reason).toBe("unknown");
+  expect(sendNotification).toHaveBeenCalledWith({
+    method: "notifications/progress",
+    params: {
+      progressToken: "p",
+      progress: 1,
+      message: "unknown: retry at 2026-12-22T00:00:01.000Z",
+    },
+  });
+});
