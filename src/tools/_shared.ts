@@ -15,6 +15,7 @@
  * `tools/list` without a custom handler.
  */
 
+import { runInToolCall } from "../quota.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z, ZodRawShape } from "zod";
@@ -113,9 +114,9 @@ export function defineTool<S extends ZodRawShape, O extends ZodRawShape = ZodRaw
   // with a single cast before forwarding to the user's handler. The
   // runtime parse is still strict (the SDK validates against
   // `strictSchema` BEFORE invoking the callback).
-  const adapter = async (args: unknown) => {
+  const adapter = async (args: unknown, extra: Parameters<typeof runInToolCall>[0]) => {
     const typed = args as z.infer<z.ZodObject<S>>;
-    return wrapToolHandler(name, typed, () => handler(typed));
+    return runInToolCall(extra, () => wrapToolHandler(name, typed, () => handler(typed)));
   };
 
   // Cast through `unknown` to the SDK's expected callback shape. The

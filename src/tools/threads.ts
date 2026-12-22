@@ -6,6 +6,7 @@
  * `src/index.ts`.
  */
 
+import { collectPartial } from "./partial.js";
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { defineTool, pullToolMeta as pull } from "./_shared.js";
@@ -153,7 +154,8 @@ export function registerThreadTools(
       });
       const threads = threadsResponse.data.threads || [];
 
-      const threadDetails = await Promise.all(
+      const { values: threadDetails, ...partial } = await collectPartial(
+        threads.map((t) => t.id || ""),
         threads.map(async (thread) => {
           const detail = await gmail.users.threads.get({
             userId: "me",
@@ -187,7 +189,7 @@ export function registerThreadTools(
           {
             type: "text",
             text: JSON.stringify(
-              { resultCount: threadDetails.length, threads: threadDetails },
+              { resultCount: threadDetails.length, threads: threadDetails, ...partial },
               null,
               2,
             ),
@@ -216,7 +218,8 @@ export function registerThreadTools(
       const threads = threadsResponse.data.threads || [];
 
       if (!args.expandThreads) {
-        const threadSummaries = await Promise.all(
+        const { values: threadSummaries, ...partial } = await collectPartial(
+          threads.map((t) => t.id || ""),
           threads.map(async (thread) => {
             const detail = await gmail.users.threads.get({
               userId: "me",
@@ -248,7 +251,7 @@ export function registerThreadTools(
             {
               type: "text",
               text: JSON.stringify(
-                { resultCount: threadSummaries.length, threads: threadSummaries },
+                { resultCount: threadSummaries.length, threads: threadSummaries, ...partial },
                 null,
                 2,
               ),
@@ -258,7 +261,8 @@ export function registerThreadTools(
       }
 
       // Expand each thread with full message content (parallel fetch)
-      const expandedThreads = await Promise.all(
+      const { values: expandedThreads, ...partial } = await collectPartial(
+        threads.map((t) => t.id || ""),
         threads.map(async (thread) => {
           const threadDetail = await gmail.users.threads.get({
             userId: "me",
@@ -320,7 +324,7 @@ export function registerThreadTools(
           {
             type: "text",
             text: JSON.stringify(
-              { resultCount: expandedThreads.length, threads: expandedThreads },
+              { resultCount: expandedThreads.length, threads: expandedThreads, ...partial },
               null,
               2,
             ),

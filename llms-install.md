@@ -106,3 +106,7 @@ supplies the HTML. With attachments, the text version is also retained.
   `npx @klodr/gmail-mcp pair add <address>` in a terminal.
 - Never try to set up a filter that forwards mail — the server refuses
   it on purpose; the user creates such rules in the Gmail web interface.
+
+No Gmail quota units are counted and calls are not throttled. Only Gmail quota refusals trigger
+waiting, bounded per tool call by `GMAIL_MCP_MAX_RETRY_WAIT_MS` (default
+45000 milliseconds; 0 never waits; invalid values use the default).

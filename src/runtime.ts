@@ -21,6 +21,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { gmail as createGmailClient } from "@googleapis/gmail";
 import path from "node:path";
+import { createQuotaOptions, parseMaxRetryWaitMs } from "./quota.js";
 import os from "node:os";
 import { DEFAULT_SCOPES, parseScopes, validateScopes, getAvailableScopeNames } from "./scopes.js";
 import { buildInvalidGrantPayload, isInvalidGrantError } from "./gmail-errors.js";
@@ -369,7 +370,15 @@ export async function runServer(opts: RunServerOpts): Promise<void> {
     }
   });
 
-  const gmail = createGmailClient({ version: "v1", auth: oauth2Client, timeout: gmailTimeoutMs });
+  const gmail = createGmailClient({
+    version: "v1",
+    auth: oauth2Client,
+    timeout: gmailTimeoutMs,
+    ...createQuotaOptions({
+      log,
+      maxWaitMs: parseMaxRetryWaitMs(opts.env.GMAIL_MCP_MAX_RETRY_WAIT_MS, log),
+    }),
+  });
   const server = createServer({ gmail, authorizedScopes });
   const transport = new StdioServerTransport();
   await server.connect(transport);

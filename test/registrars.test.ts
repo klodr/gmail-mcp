@@ -332,7 +332,9 @@ function mockGmail(opts: MockGmailOpts = {}): {
           calls.messageDelete.push(params);
           const id = (params as { id?: string }).id;
           if (id !== undefined && opts.failOnIds?.includes(id)) {
-            throw new Error(`Simulated delete failure for ${id}`);
+            throw Object.assign(new Error(`Simulated delete failure for ${id}`), {
+              response: { status: 404 },
+            });
           }
           return { data: {} };
         },
@@ -340,7 +342,9 @@ function mockGmail(opts: MockGmailOpts = {}): {
           calls.messageModify.push(params);
           const id = (params as { id?: string }).id;
           if (id !== undefined && opts.failOnIds?.includes(id)) {
-            throw new Error(`Simulated modify failure for ${id}`);
+            throw Object.assign(new Error(`Simulated modify failure for ${id}`), {
+              response: { status: 404 },
+            });
           }
           return { data: {} };
         },
@@ -1490,14 +1494,8 @@ describe("PR #5 registrars — modify_email + batch_*", () => {
         // appends `...` — pin the truncation contract.
         expect(text).toContain("fail_b...");
         expect(text).toContain("(Simulated modify failure for fail_b)");
-        // `processBatches` retries the whole batch item-by-item on a
-        // failure (so 3 batch calls + 3 retry calls = 6 modify calls
-        // for a 3-item input with one bad ID). Pin the lower bound
-        // (>=3) to allow `processBatches` to optimise away the
-        // retry one day, and pin that `fail_b` was actually
-        // attempted (so a regression that drops the bad ID before
-        // the API call is caught).
-        expect(fix.calls.messageModify.length).toBeGreaterThanOrEqual(3);
+        // Each item is attempted once; successful writes are never replayed.
+        expect(fix.calls.messageModify.length).toBe(3);
         const modifiedIds = fix.calls.messageModify.map((c) => (c as { id?: string }).id);
         expect(modifiedIds).toContain("good_a");
         expect(modifiedIds).toContain("good_c");
@@ -1525,10 +1523,8 @@ describe("PR #5 registrars — modify_email + batch_*", () => {
         expect(text).toContain("Failed to delete: 1 messages");
         expect(text).toContain("fail_3...");
         expect(text).toContain("(Simulated delete failure for fail_3)");
-        // Same retry-on-batch-failure semantics as the modify test
-        // above — pin the lower bound + verify each ID was
-        // attempted at least once.
-        expect(fix.calls.messageDelete.length).toBeGreaterThanOrEqual(3);
+        // Each item is attempted once.
+        expect(fix.calls.messageDelete.length).toBe(3);
         const deletedIds = fix.calls.messageDelete.map((c) => (c as { id?: string }).id);
         expect(deletedIds).toContain("m1");
         expect(deletedIds).toContain("m2");
