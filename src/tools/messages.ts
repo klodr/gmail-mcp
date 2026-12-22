@@ -7,6 +7,7 @@
  * `src/index.ts`.
  */
 
+import { collectPartial } from "./partial.js";
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { defineTool, pullToolMeta as pull } from "./_shared.js";
@@ -23,7 +24,7 @@ import {
 import { extractHeaders } from "../gmail-headers.js";
 import { pickBody, HTML_FALLBACK_NOTE } from "../utl.js";
 import { extractEmailContent, extractAttachments } from "../mime-walkers.js";
-import { processBatches } from "../batch.js";
+import { processBatches, batchStoppedText } from "../batch.js";
 
 type GmailMessagePart = gmail_v1.Schema$MessagePart;
 
@@ -154,7 +155,8 @@ export function registerMessageTools(
         maxResults: args.maxResults || 10,
       });
       const messages = response.data.messages || [];
-      const results = await Promise.all(
+      const { values: results, ...partial } = await collectPartial(
+        messages.map((m) => m.id || ""),
         messages.map(async (msg) => {
           const detail = await gmail.users.messages.get({
             userId: "me",
@@ -179,6 +181,7 @@ export function registerMessageTools(
       // `resultCount: 0` of list_inbox_threads and the `Drafts (0):` of
       // list_drafts.
       return {
+        ...(partial.missing ? { structuredContent: { results, ...partial } } : {}),
         content: [
           {
             type: "text",
@@ -190,7 +193,10 @@ export function registerMessageTools(
                       (r) =>
                         `ID: ${r.id}\nSubject: ${r.subject}\nFrom: ${r.from}\nDate: ${r.date}\n`,
                     )
-                    .join("\n"),
+                    .join("\n") +
+                  (partial.missing
+                    ? `\nMissing: ${partial.missing.join(", ")}\nGmail quota refusal (${partial.reason}). Retry after ${partial.retryAt}`
+                    : ""),
           },
         ],
       };
@@ -247,7 +253,7 @@ export function registerMessageTools(
       const requestBody: Record<string, unknown> = {};
       if (args.addLabelIds) requestBody.addLabelIds = args.addLabelIds;
       if (args.removeLabelIds) requestBody.removeLabelIds = args.removeLabelIds;
-      const { successes, failures } = await processBatches(
+      const outcome = await processBatches(
         args.messageIds,
         // Zod's parsed shape narrows `batchSize` to a number once the
         // optional() default sees a value, but at runtime the field
@@ -261,7 +267,9 @@ export function registerMessageTools(
               return { messageId, success: true };
             }),
           ),
+        true,
       );
+      const { successes, failures } = outcome;
       let resultText = `Batch label modification complete.\n`;
       resultText += `Successfully processed: ${successes.length} messages\n`;
       if (failures.length > 0) {
@@ -271,6 +279,8 @@ export function registerMessageTools(
           .map((f) => `- ${f.item.slice(0, 16)}... (${f.error.message})`)
           .join("\n");
       }
+      const stopped = batchStoppedText(outcome);
+      if (stopped) resultText += `\n${stopped}`;
       return { content: [{ type: "text", text: resultText }] };
     },
     batchModify.annotations,
@@ -318,7 +328,7 @@ export function registerMessageTools(
     moveToSpamBatch.description,
     MoveToSpamBatchSchema.shape,
     async (args) => {
-      const { successes, failures } = await processBatches(
+      const outcome = await processBatches(
         args.messageIds,
         // Zod's parsed shape narrows `batchSize` to a number once the
         // optional() default sees a value, but at runtime the field
@@ -338,6 +348,7 @@ export function registerMessageTools(
           return batch.map((messageId) => ({ messageId, success: true as const }));
         },
       );
+      const { successes, failures } = outcome;
       let resultText = `Batch move-to-spam complete.\n`;
       resultText += `Successfully moved to Spam: ${successes.length} messages\n`;
       resultText +=
@@ -351,6 +362,8 @@ export function registerMessageTools(
           .map((f) => `- ${f.item.slice(0, 16)}... (${f.error.message})`)
           .join("\n");
       }
+      const stopped = batchStoppedText(outcome);
+      if (stopped) resultText += `\n${stopped}`;
       return { content: [{ type: "text", text: resultText }] };
     },
     moveToSpamBatch.annotations,
@@ -366,7 +379,7 @@ export function registerMessageTools(
     batchDelete.description,
     BatchDeleteEmailsSchema.shape,
     async (args) => {
-      const { successes, failures } = await processBatches(
+      const outcome = await processBatches(
         args.messageIds,
         // Zod's parsed shape narrows `batchSize` to a number once the
         // optional() default sees a value, but at runtime the field
@@ -380,7 +393,9 @@ export function registerMessageTools(
               return { messageId, success: true };
             }),
           ),
+        true,
       );
+      const { successes, failures } = outcome;
       let resultText = `Batch delete operation complete.\n`;
       resultText += `Successfully deleted: ${successes.length} messages\n`;
       if (failures.length > 0) {
@@ -390,6 +405,8 @@ export function registerMessageTools(
           .map((f) => `- ${f.item.slice(0, 16)}... (${f.error.message})`)
           .join("\n");
       }
+      const stopped = batchStoppedText(outcome);
+      if (stopped) resultText += `\n${stopped}`;
       return { content: [{ type: "text", text: resultText }] };
     },
     batchDelete.annotations,

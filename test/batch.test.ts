@@ -1,3 +1,4 @@
+import { QuotaError } from "../src/quota.js";
 import { describe, it, expect, vi } from "vitest";
 import { processBatches } from "../src/batch.js";
 
@@ -37,8 +38,10 @@ describe("processBatches", () => {
       call += 1;
       // First call (the whole batch) throws; subsequent per-item calls
       // succeed for items 1 and 3, throw for item 2.
-      if (call === 1) throw new Error("whole batch failed");
-      if (batch.length === 1 && batch[0] === 2) throw new Error("item 2 is poison");
+      if (call === 1)
+        throw Object.assign(new Error("whole batch failed"), { response: { status: 400 } });
+      if (batch.length === 1 && batch[0] === 2)
+        throw Object.assign(new Error("item 2 is poison"), { response: { status: 400 } });
       return batch.map((n) => n * 100);
     });
 
@@ -52,7 +55,7 @@ describe("processBatches", () => {
   it("collects every item as a failure when batch + every retry throws", async () => {
     const items = ["a", "b"];
     const fn = vi.fn(async () => {
-      throw new Error("nothing works");
+      throw Object.assign(new Error("nothing works"), { response: { status: 400 } });
     });
     const result = await processBatches(items, 5, fn);
     expect(result.successes).toEqual([]);
@@ -66,6 +69,39 @@ describe("processBatches", () => {
     const fn = vi.fn(async (batch: number[]) => batch.map((n) => `#${n}`));
     const result = await processBatches(items, 2, fn);
     expect(result.successes).toEqual(["#10", "#20", "#30", "#40"]);
+  });
+
+  it.each([500, undefined])("does not split uncertain rejection %s", async (status) => {
+    const fn = vi.fn(async () => {
+      throw Object.assign(new Error("uncertain"), { response: { status } });
+    });
+    const result = await processBatches(["a", "b"], 2, fn);
+    expect(result.unknown).toEqual(["a", "b"]);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops following chunks after a quota refusal", async () => {
+    const retryAt = "2027-01-01T00:00:00.000Z";
+    const fn = vi.fn(async () => {
+      throw new QuotaError("rateLimitExceeded", retryAt);
+    });
+    const result = await processBatches(["a", "b", "c"], 2, fn);
+    expect(result.refused).toEqual(["a", "b"]);
+    expect(result.notAttempted).toEqual(["c"]);
+    expect(result.retryAt).toBe(retryAt);
+    expect(result.reason).toBe("rateLimitExceeded");
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("never replays successful per-item writes", async () => {
+    const fn = vi.fn(async (ids: string[]) => {
+      if (ids[0] === "bad")
+        throw Object.assign(new Error("missing"), { response: { status: 404 } });
+      return ids;
+    });
+    const result = await processBatches(["ok", "bad"], 2, fn, true);
+    expect(result.successes).toEqual(["ok"]);
+    expect(fn.mock.calls).toEqual([[["ok"]], [["bad"]]]);
   });
 
   it.each([0, -1, -100])("rejects non-positive batchSize (%i)", async (size) => {

@@ -80,6 +80,9 @@ export const downloadEmailOutputSchema = {
  * out because `includeInline` was false.
  */
 export const downloadAllAttachmentsOutputSchema = {
+  missing: z.array(z.string()).optional(),
+  retryAt: z.string().optional(),
+  reason: z.string().optional(),
   status: z.literal("saved"),
   messageId: z.string(),
   mode: z.enum(["files", "zip"]),

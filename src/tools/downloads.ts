@@ -7,6 +7,7 @@
  * switch arms from the legacy dispatcher in `src/index.ts`.
  */
 
+import { collectPartial } from "./partial.js";
 import path from "node:path";
 import fs from "node:fs";
 import type { gmail_v1 } from "@googleapis/gmail";
@@ -374,8 +375,7 @@ export function registerDownloadTools(
   // attachmentIds from THAT payload — names come straight from the
   // parts, so there is no id matching involved (see
   // `resolveOriginalFilename` for why id matching across reads fails).
-  // All bodies are fetched before anything is written: a Gmail error
-  // mid-way leaves no partial set of files or truncated ZIP behind.
+  // Quota refusals preserve the files that could be fetched.
   const downloadAllAttachments = pull("download_all_attachments");
   defineTool(
     server,
@@ -429,28 +429,27 @@ export function registerDownloadTools(
           );
         }
 
-        const fetched: Array<{ part: AttachmentPart; data: Buffer }> = [];
-        for (let index = 0; index < selected.length; index += FETCH_CONCURRENCY) {
-          const batch = selected.slice(index, index + FETCH_CONCURRENCY);
-          fetched.push(
-            ...(await Promise.all(
-              batch.map(async (part) => ({
-                part,
-                data: await loadAttachmentBytes(gmail, args.messageId, part),
-              })),
-            )),
-          );
-        }
-
         const taken = new Set<string>();
-        const entries = fetched.map(({ part, data }, index) => ({
-          name: claimUniqueFilename(
+        const names = selected.map((part, index) =>
+          claimUniqueFilename(
             toSafeAttachmentFilename(part.filename, `attachment-${index + 1}`),
             taken,
           ),
-          mimeType: part.mimeType,
-          data,
-        }));
+        );
+        const requests: Promise<{ name: string; mimeType: string; data: Buffer }>[] = [];
+        // Preserve the existing four-at-a-time fan-out.
+        for (let index = 0; index < selected.length; index += FETCH_CONCURRENCY) {
+          const batch = selected
+            .slice(index, index + FETCH_CONCURRENCY)
+            .map(async (part, offset) => ({
+              name: names[index + offset] ?? "attachment",
+              mimeType: part.mimeType,
+              data: await loadAttachmentBytes(gmail, args.messageId, part),
+            }));
+          requests.push(...batch);
+          await Promise.allSettled(batch);
+        }
+        const { values: entries, ...partial } = await collectPartial(names, requests);
 
         let result: {
           status: "saved";
@@ -512,8 +511,8 @@ export function registerDownloadTools(
         }
 
         return {
-          content: [{ type: "text", text: JSON.stringify(result, null, 2) }],
-          structuredContent: result,
+          content: [{ type: "text", text: JSON.stringify({ ...result, ...partial }, null, 2) }],
+          structuredContent: { ...result, ...partial },
         };
       } catch (error: unknown) {
         const { code, message } = asGmailApiError(error);

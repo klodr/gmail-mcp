@@ -429,7 +429,11 @@ describe("registerMessageTools — handler-level coverage", () => {
   });
 
   it("move_to_spam_batch: surfaces per-chunk failures with the truncated-id list", async () => {
-    const batchModifySpy = vi.fn(() => Promise.reject(new Error("simulated batchModify failure")));
+    const batchModifySpy = vi.fn(() =>
+      Promise.reject(
+        Object.assign(new Error("simulated batchModify failure"), { response: { status: 400 } }),
+      ),
+    );
     const gmail = {
       users: {
         messages: {
@@ -461,7 +465,11 @@ describe("registerMessageTools — handler-level coverage", () => {
 
   it("batch_modify_emails: surfaces per-id failures with the truncated-id list", async () => {
     // Reject every modify call to force the failure-rendering branch.
-    const modifySpy = vi.fn(() => Promise.reject(new Error("simulated modify failure")));
+    const modifySpy = vi.fn(() =>
+      Promise.reject(
+        Object.assign(new Error("simulated modify failure"), { response: { status: 400 } }),
+      ),
+    );
     const gmail = {
       users: {
         messages: {

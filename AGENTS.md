@@ -210,6 +210,7 @@ src/
     index.ts            registrar entry point
   middleware.ts         audit log + dry-run
   rate-limit.ts         in-process token bucket
+  quota.ts              Gmail refusal handling and per-tool-call retry wait budget
   state-guard.ts        test-only guard: no write to ~/.gmail-mcp under vitest
   recipient-pairing.ts  thread participant resolver for reply-all
   reply-all-helpers.ts  pure helpers for reply-all addressing
@@ -254,8 +255,9 @@ What follows is the minimum an editor must know to avoid regressing it:
 - **Recipient pairing** for reply-all: `recipient-pairing.ts`
   deduplicates the user's own addresses (including send-as aliases)
   out of the recipient set. Bug here = sending to oneself.
-- **Batch ops**: `batch.ts` retries with exponential backoff on
-  Gmail's 429 / 5xx; the retry budget is bounded.
+- **Batch ops**: `batch.ts` settles writes individually and never replays
+  successful or uncertain writes. Quota refusals stop following chunks;
+  only definite non-quota 4xx rejections (except 408) permit splitting.
 
 ## Before opening a PR — checklist
 
