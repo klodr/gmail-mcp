@@ -11,6 +11,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.1.1](https://github.com/klodr/gmail-mcp/compare/v4.1.0...v4.1.1) (2026-12-24)
+
+
+### Changed
+
+* **deps:** bump nodemailer to 10.6.11 ([7d00534](https://github.com/klodr/gmail-mcp/commit/7d005340c52805d7f916b7308f346e5678088118))
+
 ## [4.1.0](https://github.com/klodr/gmail-mcp/compare/v4.0.17...v4.1.0) (2026-12-22)
 
 
