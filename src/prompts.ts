@@ -1,29 +1,29 @@
 import { z } from "zod";
 
 /**
- * User-facing slash commands exposed via the MCP prompts capability
- * (https://modelcontextprotocol.io/specification/2025-11-25/server/prompts).
- *
- * Prompts are user-controlled: MCP clients like Claude Desktop surface
- * them as slash commands so a human explicitly picks one before the LLM
- * runs the underlying tool chain. Each body below deliberately names the
- * `gmail-mcp` tools the LLM should call, so the model does not have to
- * re-discover the tool set every invocation.
- *
- * These prompts cover the six most common flows requested by the
- * maintainer:
- *   1. list unread mail
- *   2. list unread older than a threshold
- *   3. auto-reclass inbox by kind (newsletter / notif / social / forum)
- *   4. flag phishing
- *   5. flag undetected spam
- *   6. unread triage with per-email recommendation
- *
- * gmail-mcp still uses the SDK's legacy `Server` API (see ROADMAP entry
- * "Migrate Server (legacy) → McpServer"), so prompts are wired via the
- * `ListPromptsRequestSchema` / `GetPromptRequestSchema` handlers in
- * src/index.ts rather than via the higher-level `server.registerPrompt`.
- */
+User-facing slash commands exposed via the MCP prompts capability
+(https://modelcontextprotocol.io/specification/2025-11-25/server/prompts).
+
+Prompts are user-controlled: MCP clients like Claude Desktop surface
+them as slash commands so a human explicitly picks one before the LLM
+runs the underlying tool chain. Each body below deliberately names the
+`gmail-mcp` tools the LLM should call, so the model does not have to
+re-discover the tool set every invocation.
+
+These prompts cover the six most common flows requested by the
+maintainer:
+  1. list unread mail
+  2. list unread older than a threshold
+  3. auto-reclass inbox by kind (newsletter / notif / social / forum)
+  4. flag phishing
+  5. flag undetected spam
+  6. unread triage with per-email recommendation
+
+gmail-mcp still uses the SDK's legacy `Server` API (see ROADMAP entry
+"Migrate Server (legacy) → McpServer"), so prompts are wired via the
+`ListPromptsRequestSchema` / `GetPromptRequestSchema` handlers in
+src/index.ts rather than via the higher-level `server.registerPrompt`.
+*/
 
 export interface PromptArg {
   name: string;
@@ -49,11 +49,11 @@ export interface PromptResult {
 }
 
 /**
- * Prompt name literal — derived from PROMPTS so schemas / bodies can be
- * constrained to the same key set via `satisfies`. If a new prompt is
- * added to PROMPTS but forgotten in schemas or bodies, the compile
- * catches it instead of a runtime Zod error with a confusing stack.
- */
+Prompt name literal — derived from PROMPTS so schemas / bodies can be
+constrained to the same key set via `satisfies`. If a new prompt is
+added to PROMPTS but forgotten in schemas or bodies, the compile
+catches it instead of a runtime Zod error with a confusing stack.
+*/
 type PromptName =
   | "unread-emails"
   | "unread-stale"
@@ -62,7 +62,9 @@ type PromptName =
   | "detect-spam"
   | "unread-triage";
 
-/** Zod schemas per prompt — used to validate + coerce caller-supplied args. */
+/**
+Zod schemas per prompt — used to validate + coerce caller-supplied args.
+*/
 const schemas = {
   "unread-emails": z.object({}).strict(),
   "unread-stale": z
@@ -222,13 +224,13 @@ export function listPrompts(): PromptInfo[] {
   return PROMPTS;
 }
 
-export function getPrompt(name: string, args: Record<string, unknown> | undefined): PromptResult {
+export function getPrompt(name: string, args: Record<string, unknown> = {}): PromptResult {
   const info = PROMPTS.find((p) => p.name === name);
   if (!info) {
     throw new Error(`Unknown prompt: "${name}"`);
   }
   const schema = schemas[name as PromptName];
-  const parsed = schema.parse(args ?? {}) as Record<string, string>;
+  const parsed = schema.parse(args) as Record<string, string>;
   const body = bodies[name as PromptName](parsed);
   return {
     description: info.description,

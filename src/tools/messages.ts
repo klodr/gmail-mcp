@@ -1,11 +1,11 @@
 /**
- * Message-domain tool registrars. PR #3 introduced the file with
- * `delete_email`. PR #5 extends with `read_email`, `search_emails`,
- * `modify_email`, `batch_modify_emails`, `batch_delete_emails`. Once
- * every message-domain tool lives here, PR #7 deletes the
- * corresponding switch arms from the legacy dispatcher in
- * `src/index.ts`.
- */
+Message-domain tool registrars. PR #3 introduced the file with
+`delete_email`. PR #5 extends with `read_email`, `search_emails`,
+`modify_email`, `batch_modify_emails`, `batch_delete_emails`. Once
+every message-domain tool lives here, PR #7 deletes the
+corresponding switch arms from the legacy dispatcher in
+`src/index.ts`.
+*/
 
 import { collectPartial } from "./partial.js";
 import type { gmail_v1 } from "@googleapis/gmail";
@@ -25,8 +25,6 @@ import { extractHeaders } from "../gmail-headers.js";
 import { pickBody, HTML_FALLBACK_NOTE } from "../utl.js";
 import { extractEmailContent, extractAttachments } from "../mime-walkers.js";
 import { processBatches, batchStoppedText } from "../batch.js";
-
-type GmailMessagePart = gmail_v1.Schema$MessagePart;
 
 export function registerMessageTools(
   server: McpServer,
@@ -59,6 +57,7 @@ export function registerMessageTools(
     readEmail.description,
     ReadEmailSchema.shape,
     async (args) => {
+      type GmailMessagePart = gmail_v1.Schema$MessagePart;
       const response = await gmail.users.messages.get({
         userId: "me",
         id: args.messageId,
@@ -98,8 +97,8 @@ export function registerMessageTools(
         // trailing incomplete multi-byte sequence — that way a
         // truncated emoji or accent does not produce an invisible
         // U+FFFD replacement character in the output.
-        const buf = Buffer.from(body, "utf8").subarray(0, hardCap);
-        displayBody = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(buf);
+        const buffer = Buffer.from(body, "utf8").subarray(0, hardCap);
+        displayBody = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(buffer);
         if (displayBody.endsWith("�")) {
           displayBody = displayBody.slice(0, -1);
         }
@@ -181,7 +180,7 @@ export function registerMessageTools(
       // `resultCount: 0` of list_inbox_threads and the `Drafts (0):` of
       // list_drafts.
       return {
-        ...(partial.missing ? { structuredContent: { results, ...partial } } : {}),
+        ...(partial.missing && { structuredContent: { results, ...partial } }),
         content: [
           {
             type: "text",

@@ -40,11 +40,11 @@ export default tseslint.config(
       promise.configs["flat/recommended"],
       importX.flatConfigs.recommended,
       importX.flatConfigs.typescript,
-      unicorn.configs["flat/recommended"],
+      unicorn.configs.recommended,
     ],
     rules: {
       // eslint-plugin-unicorn adoption pass 1. See klodr/eslint-plugin-security-mcp#41 for policy.
-      "unicorn/prevent-abbreviations": [
+      "unicorn/name-replacements": [
         "error",
         {
           replacements: {
@@ -74,6 +74,30 @@ export default tseslint.config(
       "unicorn/no-process-exit": "off",
       "unicorn/import-style": "off",
       "unicorn/prefer-top-level-await": "off",
+      // v81 naming rules, off: `consistent-boolean-name` would rename boolean
+      // fields of the public tool input schemas (archive, markAsRead, ...) and
+      // `no-non-function-verb-prefix` flags local handles such as
+      // `const getThread = pull("get_thread")`. Renaming either changes the
+      // published API or churns every call site for no correctness gain.
+      "unicorn/consistent-boolean-name": "off",
+      // Style rules of v81 that conflict with the existing code base or the
+      // TS lib typings, off rather than churned across security-sensitive code:
+      //  - prefer-iterator-to-array: `Iterator#toArray` is missing from the TS
+      //    lib typings (tsc fails) and it contradicts `prefer-spread`.
+      //  - prefer-await / prefer-promise-try: the flagged sites are deliberate
+      //    fire-and-forget probes (`void promise.catch(...)`) where `await`
+      //    would delay server start-up.
+      //  - max-nested-calls / no-unreadable-for-of-expression /
+      //    no-useless-recursion: readability heuristics on small, tested
+      //    helpers; rewriting them risks behaviour changes in path-jail and
+      //    quota code.
+      "unicorn/prefer-iterator-to-array": "off",
+      "unicorn/prefer-await": "off",
+      "unicorn/prefer-promise-try": "off",
+      "unicorn/max-nested-calls": "off",
+      "unicorn/no-unreadable-for-of-expression": "off",
+      "unicorn/no-useless-recursion": "off",
+      "unicorn/no-non-function-verb-prefix": "off",
     },
   },
   // JSON / JSONC / JSON5 linting via eslint-plugin-jsonc — `recommended-with-jsonc`

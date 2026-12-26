@@ -1,11 +1,11 @@
 /**
- * Download-domain tool registrars (`download_email`,
- * `download_attachment`, `download_all_attachments`). Every tool
- * writes under the `GMAIL_MCP_DOWNLOAD_DIR` jail (default
- * `~/GmailDownloads`) via `safeWriteFile` (O_NOFOLLOW on the leaf,
- * O_EXCL against silent overwrites). PR #7 deletes the corresponding
- * switch arms from the legacy dispatcher in `src/index.ts`.
- */
+Download-domain tool registrars (`download_email`,
+`download_attachment`, `download_all_attachments`). Every tool
+writes under the `GMAIL_MCP_DOWNLOAD_DIR` jail (default
+`~/GmailDownloads`) via `safeWriteFile` (O_NOFOLLOW on the leaf,
+O_EXCL against silent overwrites). PR #7 deletes the corresponding
+switch arms from the legacy dispatcher in `src/index.ts`.
+*/
 
 import { collectPartial } from "./partial.js";
 import path from "node:path";
@@ -45,33 +45,33 @@ import { markAsDownloaded } from "../quarantine.js";
 import { asGmailApiError } from "../gmail-errors.js";
 import { downloadEmailOutputSchema, downloadAllAttachmentsOutputSchema } from "./output-schemas.js";
 
-type GmailMessagePart = gmail_v1.Schema$MessagePart;
-
 /**
- * Upper bound on the same-size candidates whose bytes
- * `resolveOriginalFilename` downloads to disambiguate an attachment.
- * Real messages have a handful of attachments at most; the cap stops
- * an attacker-crafted message with hundreds of identical-size parts
- * from turning one `download_attachment` call into hundreds of Gmail
- * API round-trips.
- */
+Upper bound on the same-size candidates whose bytes
+`resolveOriginalFilename` downloads to disambiguate an attachment.
+Real messages have a handful of attachments at most; the cap stops
+an attacker-crafted message with hundreds of identical-size parts
+from turning one `download_attachment` call into hundreds of Gmail
+API round-trips.
+*/
 const MAX_CONTENT_PROBES = 10;
 
 /**
- * Upper bound on the attachments `download_all_attachments` fetches in
- * one call. Gmail caps a message at ~25 MB of attachments, so a
- * legitimate message stays far below this; the cap bounds API
- * round-trips and memory on attacker-crafted many-part messages.
- */
+Upper bound on the attachments `download_all_attachments` fetches in
+one call. Gmail caps a message at ~25 MB of attachments, so a
+legitimate message stays far below this; the cap bounds API
+round-trips and memory on attacker-crafted many-part messages.
+*/
 const MAX_BULK_ATTACHMENTS = 100;
 
-/** Attachment bodies fetched in parallel by `download_all_attachments`. */
+/**
+Attachment bodies fetched in parallel by `download_all_attachments`.
+*/
 const FETCH_CONCURRENCY = 4;
 
 /**
- * Fetch the decoded bytes of one attachment part — from the payload
- * when Gmail inlined the body, otherwise via `messages.attachments.get`.
- */
+Fetch the decoded bytes of one attachment part — from the payload
+when Gmail inlined the body, otherwise via `messages.attachments.get`.
+*/
 async function loadAttachmentBytes(
   gmail: gmail_v1.Gmail,
   messageId: string,
@@ -92,36 +92,36 @@ async function loadAttachmentBytes(
 }
 
 /**
- * Find the MIME `filename` of the attachment the caller downloaded.
- *
- * The caller only hands us an `attachmentId`, and Gmail re-issues a
- * fresh `attachmentId` for every part on EVERY `messages.get` — the id
- * the caller got from an earlier `read_email` never string-matches the
- * one in the payload fetched here (verified against the live API: all
- * ids differ between two consecutive reads, yet every one of them stays
- * valid for `attachments.get`). Matching on the id alone therefore
- * almost always missed, and the attachment was saved as
- * `attachment-<id prefix>` instead of its real name.
- *
- * Resolution order:
- *   1. exact `attachmentId` match (cheap; hits when both ids come from
- *      the same read);
- *   2. decoded byte size — `attachments.get` returns exactly the bytes
- *      the part's `body.size` counts — when the same-size parts all
- *      carry the same name (the common case: sizes are unique);
- *   3. otherwise, byte-for-byte comparison of each same-size candidate
- *      (fetched through its fresh id, at most `MAX_CONTENT_PROBES`).
- *      Two parts with identical bytes but different names resolve to
- *      the first one in MIME order — both names describe those exact
- *      bytes.
- *
- * Returns `undefined` when nothing matches (or the matching part has no
- * name); the caller then falls back to `attachment-<id prefix>`. Throws
- * when the probe cap stopped the comparison before every same-size
- * candidate was checked: the attachment may be one of the unchecked
- * parts, and saving it under the fallback name would silently break
- * the "original filename" contract.
- */
+Find the MIME `filename` of the attachment the caller downloaded.
+
+The caller only hands us an `attachmentId`, and Gmail re-issues a
+fresh `attachmentId` for every part on EVERY `messages.get` — the id
+the caller got from an earlier `read_email` never string-matches the
+one in the payload fetched here (verified against the live API: all
+ids differ between two consecutive reads, yet every one of them stays
+valid for `attachments.get`). Matching on the id alone therefore
+almost always missed, and the attachment was saved as
+`attachment-<id prefix>` instead of its real name.
+
+Resolution order:
+  1. exact `attachmentId` match (cheap; hits when both ids come from
+     the same read);
+  2. decoded byte size — `attachments.get` returns exactly the bytes
+     the part's `body.size` counts — when the same-size parts all
+     carry the same name (the common case: sizes are unique);
+  3. otherwise, byte-for-byte comparison of each same-size candidate
+     (fetched through its fresh id, at most `MAX_CONTENT_PROBES`).
+     Two parts with identical bytes but different names resolve to
+     the first one in MIME order — both names describe those exact
+     bytes.
+
+Returns `undefined` when nothing matches (or the matching part has no
+name); the caller then falls back to `attachment-<id prefix>`. Throws
+when the probe cap stopped the comparison before every same-size
+candidate was checked: the attachment may be one of the unchecked
+parts, and saving it under the fallback name would silently break
+the "original filename" contract.
+*/
 async function resolveOriginalFilename(
   gmail: gmail_v1.Gmail,
   messageId: string,
@@ -156,10 +156,10 @@ async function resolveOriginalFilename(
 }
 
 /**
- * Resolve `filename` inside `directory` (an already jail-validated,
- * realpath-canonicalized directory) and refuse anything that would
- * land outside it.
- */
+Resolve `filename` inside `directory` (an already jail-validated,
+realpath-canonicalized directory) and refuse anything that would
+land outside it.
+*/
 function jailedFilePath(directory: string, filename: string): string {
   const fullPath = path.resolve(directory, filename);
   /* v8 ignore start -- defence-in-depth path-traversal guard
@@ -169,7 +169,7 @@ function jailedFilePath(directory: string, filename: string): string {
      `_.._etc_passwd` and resolves INSIDE the directory. Kept as
      a guard against a future sanitize change that lets a
      separator slip through. */
-  if (!fullPath.startsWith(directory + path.sep) && fullPath !== directory) {
+  if (fullPath !== directory && !fullPath.startsWith(directory + path.sep)) {
     throw new Error("Invalid filename: path traversal detected");
   }
   /* v8 ignore stop */
@@ -177,15 +177,15 @@ function jailedFilePath(directory: string, filename: string): string {
 }
 
 /**
- * Build a ZIP archive in memory. Uses fflate's streaming `Zip` API with
- * the entry name passed as a plain string — `zipSync` keys its input by
- * filename in an ordinary object, where an attachment literally named
- * `__proto__` would be swallowed by the prototype setter. Entry names
- * are expected to be unique (see `claimUniqueFilename`); non-ASCII
- * names are flagged UTF-8 in the archive by fflate. Every callback
- * fires synchronously here (`ZipDeflate` is the synchronous codec), so
- * the archive is complete when `end()` returns.
- */
+Build a ZIP archive in memory. Uses fflate's streaming `Zip` API with
+the entry name passed as a plain string — `zipSync` keys its input by
+filename in an ordinary object, where an attachment literally named
+`__proto__` would be swallowed by the prototype setter. Entry names
+are expected to be unique (see `claimUniqueFilename`); non-ASCII
+names are flagged UTF-8 in the archive by fflate. Every callback
+fires synchronously here (`ZipDeflate` is the synchronous codec), so
+the archive is complete when `end()` returns.
+*/
 export function buildZipArchive(
   entries: ReadonlyArray<{ name: string; data: Uint8Array }>,
 ): Buffer {
@@ -244,7 +244,9 @@ export function registerDownloadTools(
         ]);
 
         const { subject, from, date } = extractHeaders(fullResponse.data.payload);
-        const attachments = extractAttachments(fullResponse.data.payload as GmailMessagePart);
+        const attachments = extractAttachments(
+          fullResponse.data.payload as gmail_v1.Schema$MessagePart,
+        );
 
         let content: string;
         if (format === "eml") {
@@ -259,7 +261,7 @@ export function registerDownloadTools(
             // omit the field on some response shapes (esp. metadata
             // formats). Keep the runtime fallback.
             // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-            (fullResponse.data.payload as GmailMessagePart) || {},
+            (fullResponse.data.payload as gmail_v1.Schema$MessagePart) || {},
           );
           if (format === "json") {
             const jsonData = gmailMessageToJson(fullResponse.data, emailContent, attachments);

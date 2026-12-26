@@ -1,18 +1,18 @@
 /**
- * Messaging-domain tool registrars: `send_email`, `draft_email`,
- * `pair_recipient`, `reply_all`. Lands in PR #7 — the final
- * extraction batch before the legacy dispatcher in `src/index.ts`
- * goes away.
- *
- * `send_email` / `draft_email` / `reply_all` all route through
- * `sendOrDraftEmail` (PR #1's `src/email-send.ts`); `reply_all`
- * additionally walks the original message's headers to build the
- * To/Cc/References chain before calling into `sendOrDraftEmail`.
- *
- * `pair_recipient` is a thin wrapper over the
- * `addPairedAddress` / `removePairedAddress` / `readPairedList`
- * functions in `src/recipient-pairing.ts`.
- */
+Messaging-domain tool registrars: `send_email`, `draft_email`,
+`pair_recipient`, `reply_all`. Lands in PR #7 — the final
+extraction batch before the legacy dispatcher in `src/index.ts`
+goes away.
+
+`send_email` / `draft_email` / `reply_all` all route through
+`sendOrDraftEmail` (PR #1's `src/email-send.ts`); `reply_all`
+additionally walks the original message's headers to build the
+To/Cc/References chain before calling into `sendOrDraftEmail`.
+
+`pair_recipient` is a thin wrapper over the
+`addPairedAddress` / `removePairedAddress` / `readPairedList`
+functions in `src/recipient-pairing.ts`.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -45,21 +45,23 @@ import {
 } from "../reply-all-helpers.js";
 import { extractEmailContent } from "../mime-walkers.js";
 
-/** Default wait for the pairing confirmation form: 10 minutes. */
+/**
+Default wait for the pairing confirmation form: 10 minutes.
+*/
 export const PAIRING_CONFIRM_TIMEOUT_MS_DEFAULT = 10 * 60_000;
 
 /**
- * How long `pair_recipient add` waits for the human to answer the
- * confirmation form. The SDK's default request timeout is 60 s, too
- * short for someone who is away from the screen; the default here is
- * 10 minutes, overridable with `GMAIL_MCP_PAIRING_CONFIRM_TIMEOUT_MS`
- * (a positive integer, in milliseconds; anything else falls back to
- * the default). The MCP client also applies its own timeout to the
- * tool call, which may end the wait sooner.
- */
+How long `pair_recipient add` waits for the human to answer the
+confirmation form. The SDK's default request timeout is 60 s, too
+short for someone who is away from the screen; the default here is
+10 minutes, overridable with `GMAIL_MCP_PAIRING_CONFIRM_TIMEOUT_MS`
+(a positive integer, in milliseconds; anything else falls back to
+the default). The MCP client also applies its own timeout to the
+tool call, which may end the wait sooner.
+*/
 function pairingConfirmTimeoutMs(): number {
   const raw = process.env["GMAIL_MCP_PAIRING_CONFIRM_TIMEOUT_MS"];
-  const parsed = raw === undefined ? Number.NaN : Number(raw);
+  const parsed = raw === undefined ? NaN : Number(raw);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : PAIRING_CONFIRM_TIMEOUT_MS_DEFAULT;
 }
 
@@ -107,12 +109,12 @@ export function registerMessagingTools(
   const pairRecipient = pull("pair_recipient");
 
   /**
-   * Ask the human, through the MCP client, to confirm pairing
-   * `address`. Resolves to `null` when confirmed, or to the reason the
-   * address was NOT paired (no elicitation support, declined,
-   * cancelled, or the client failed to answer). Only an explicit
-   * `confirm: true` counts as a yes.
-   */
+  Ask the human, through the MCP client, to confirm pairing
+  `address`. Resolves to `null` when confirmed, or to the reason the
+  address was NOT paired (no elicitation support, declined,
+  cancelled, or the client failed to answer). Only an explicit
+  `confirm: true` counts as a yes.
+  */
   async function confirmPairing(address: string): Promise<string | null> {
     const cli = pairCommandHint(address);
     // `elicitInput({ mode: "form" })` needs the `form` sub-capability:

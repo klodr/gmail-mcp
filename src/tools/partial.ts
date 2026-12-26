@@ -1,6 +1,8 @@
 import { quotaRefusal } from "../quota.js";
 
-/** Preserve successful fan-out results only for quota refusals. */
+/**
+Preserve successful fan-out results only for quota refusals.
+*/
 export async function collectPartial<T>(ids: string[], requests: Promise<T>[]) {
   const settled = await Promise.allSettled(requests);
   const values: T[] = [];
@@ -20,5 +22,5 @@ export async function collectPartial<T>(ids: string[], requests: Promise<T>[]) {
     }
   }
   if (missing.length > 0 && values.length === 0) throw firstError;
-  return { values, ...(missing.length > 0 ? { missing, retryAt, reason } : {}) };
+  return { values, ...(missing.length > 0 && { missing, retryAt, reason }) };
 }
