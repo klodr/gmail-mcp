@@ -1,7 +1,7 @@
 /**
- * Label Manager for Gmail MCP Server
- * Provides comprehensive label management functionality
- */
+Label Manager for Gmail MCP Server
+Provides comprehensive label management functionality
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { asGmailApiError } from "./gmail-errors.js";
@@ -12,10 +12,10 @@ import { asGmailApiError } from "./gmail-errors.js";
 export type GmailLabel = gmail_v1.Schema$Label;
 
 /**
- * Sentinel thrown by createLabel() when the Gmail API reports a
- * duplicate, so the TOCTOU recovery in getOrCreateLabel() can detect
- * the race via `instanceof` instead of grep-ing a user-facing message.
- */
+Sentinel thrown by createLabel() when the Gmail API reports a
+duplicate, so the TOCTOU recovery in getOrCreateLabel() can detect
+the race via `instanceof` instead of grep-ing a user-facing message.
+*/
 export class DuplicateLabelError extends Error {
   constructor(labelName: string, options?: { cause?: unknown }) {
     super(`Label "${labelName}" already exists. Please use a different name.`, options);
@@ -24,10 +24,10 @@ export class DuplicateLabelError extends Error {
 }
 
 /**
- * Sentinel thrown by deleteLabel() when the target is a Gmail system
- * label, so the generic catch can re-throw the specific message
- * unchanged instead of swallowing it under a Gaxios-error wrapper.
- */
+Sentinel thrown by deleteLabel() when the target is a Gmail system
+label, so the generic catch can re-throw the specific message
+unchanged instead of swallowing it under a Gaxios-error wrapper.
+*/
 export class SystemLabelProtectionError extends Error {
   constructor(labelId: string) {
     super(`Cannot delete system label with ID "${labelId}".`);
@@ -36,12 +36,12 @@ export class SystemLabelProtectionError extends Error {
 }
 
 /**
- * Creates a new Gmail label
- * @param gmail - Gmail API instance
- * @param labelName - Name of the label to create
- * @param options - Optional settings for the label
- * @returns The newly created label
- */
+Creates a new Gmail label
+@param gmail - Gmail API instance
+@param labelName - Name of the label to create
+@param options - Optional settings for the label
+@returns The newly created label
+*/
 export async function createLabel(
   gmail: gmail_v1.Gmail,
   labelName: string,
@@ -71,11 +71,11 @@ export async function createLabel(
     // missing fields) so require a corroborating message match. For
     // network-layer errors with no status at all, fall back to the
     // message alone.
-    const messageIndicatesDuplicate = error.message.includes("already exists");
+    const isMessageIndicatesDuplicate = error.message.includes("already exists");
     const isDuplicate =
       error.code === 409 ||
-      (error.code === 400 && messageIndicatesDuplicate) ||
-      (error.code === undefined && messageIndicatesDuplicate);
+      (error.code === 400 && isMessageIndicatesDuplicate) ||
+      (error.code === undefined && isMessageIndicatesDuplicate);
     if (isDuplicate) {
       throw new DuplicateLabelError(labelName, { cause: error_ });
     }
@@ -85,12 +85,12 @@ export async function createLabel(
 }
 
 /**
- * Updates an existing Gmail label
- * @param gmail - Gmail API instance
- * @param labelId - ID of the label to update
- * @param updates - Properties to update
- * @returns The updated label
- */
+Updates an existing Gmail label
+@param gmail - Gmail API instance
+@param labelId - ID of the label to update
+@param updates - Properties to update
+@returns The updated label
+*/
 export async function updateLabel(
   gmail: gmail_v1.Gmail,
   labelId: string,
@@ -119,11 +119,11 @@ export async function updateLabel(
 }
 
 /**
- * Deletes a Gmail label
- * @param gmail - Gmail API instance
- * @param labelId - ID of the label to delete
- * @returns Success message
- */
+Deletes a Gmail label
+@param gmail - Gmail API instance
+@param labelId - ID of the label to delete
+@returns Success message
+*/
 export async function deleteLabel(gmail: gmail_v1.Gmail, labelId: string) {
   try {
     // Ensure we're not trying to delete system labels
@@ -157,10 +157,10 @@ export async function deleteLabel(gmail: gmail_v1.Gmail, labelId: string) {
 }
 
 /**
- * Gets a detailed list of all Gmail labels
- * @param gmail - Gmail API instance
- * @returns Object containing system and user labels
- */
+Gets a detailed list of all Gmail labels
+@param gmail - Gmail API instance
+@returns Object containing system and user labels
+*/
 export async function listLabels(gmail: gmail_v1.Gmail) {
   try {
     const response = await gmail.users.labels.list({
@@ -190,11 +190,11 @@ export async function listLabels(gmail: gmail_v1.Gmail) {
 }
 
 /**
- * Finds a label by name
- * @param gmail - Gmail API instance
- * @param labelName - Name of the label to find
- * @returns The found label or null if not found
- */
+Finds a label by name
+@param gmail - Gmail API instance
+@param labelName - Name of the label to find
+@returns The found label or null if not found
+*/
 export async function findLabelByName(gmail: gmail_v1.Gmail, labelName: string) {
   try {
     const labelsResponse = await listLabels(gmail);
@@ -213,34 +213,34 @@ export async function findLabelByName(gmail: gmail_v1.Gmail, labelName: string) 
 }
 
 /**
- * Creates label if it doesn't exist or returns existing label
- * @param gmail - Gmail API instance
- * @param labelName - Name of the label to create
- * @param options - Optional settings for the label
- * @returns The new or existing label
- */
+Creates label if it doesn't exist or returns existing label
+@param gmail - Gmail API instance
+@param labelName - Name of the label to create
+@param options - Optional settings for the label
+@returns The new or existing label
+*/
 /**
- * Result of `getOrCreateLabel`: the label itself plus an explicit
- * `found` flag distinguishing the "label was already there" path from
- * the "we just created it" path. Callers that need to surface this
- * difference (e.g. `tools/labels.ts` rendering "found existing" vs
- * "created new") use the flag instead of pattern-matching on
- * `label.type` / `label.name`, which cannot reliably tell the two
- * paths apart since `findLabelByName` and `createLabel` both return
- * identical `Schema$Label` shapes. CR finding on PR #84.
- */
+Result of `getOrCreateLabel`: the label itself plus an explicit
+`found` flag distinguishing the "label was already there" path from
+the "we just created it" path. Callers that need to surface this
+difference (e.g. `tools/labels.ts` rendering "found existing" vs
+"created new") use the flag instead of pattern-matching on
+`label.type` / `label.name`, which cannot reliably tell the two
+paths apart since `findLabelByName` and `createLabel` both return
+identical `Schema$Label` shapes. CR finding on PR #84.
+*/
 export interface GetOrCreateLabelResult {
   label: GmailLabel;
   /**
-   * True when the label was already on the account at the time of the
-   * call — covers two paths:
-   *   1. `findLabelByName` returned a hit on the first lookup.
-   *   2. `createLabel` raced against another caller, threw
-   *      `DuplicateLabelError`, and the TOCTOU rescan via
-   *      `findLabelByName` then succeeded.
-   * False ONLY when `createLabel` actually ran to completion (the
-   * label did not exist before this call and we created it).
-   */
+  True when the label was already on the account at the time of the
+  call — covers two paths:
+    1. `findLabelByName` returned a hit on the first lookup.
+    2. `createLabel` raced against another caller, threw
+       `DuplicateLabelError`, and the TOCTOU rescan via
+       `findLabelByName` then succeeded.
+  False ONLY when `createLabel` actually ran to completion (the
+  label did not exist before this call and we created it).
+  */
   found: boolean;
 }
 

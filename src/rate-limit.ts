@@ -1,39 +1,39 @@
 /**
- * Per-bucket dual-window rate limit for write tools.
- *
- * Each write tool is mapped to a bucket; buckets enforce two rolling
- * windows simultaneously:
- *   - daily   (24h)
- *   - monthly (30-day rolling)
- * A call is rejected as soon as either cap is reached. The daily window
- * is checked first, so an explicit "Daily Limit Exceeded" is surfaced
- * when both caps are hit at the same instant.
- *
- * Read tools (get/list/search/*) and the local-only `download_*` tools
- * are intentionally NOT in TOOL_BUCKET: they do not forge Gmail state, and Google's Gmail API quota is
- * measured per-user/second at the platform level. The goal of this
- * limiter is to cap irreversible, destructive, or spam-shaped actions
- * that a prompt-injected agent could fire in a loop.
- *
- * Batch tools (`batch_modify_emails`, `batch_delete_emails`,
- * `move_to_spam_batch`) are weighted by the number of message IDs they
- * carry: a call touching 1 000 messages consumes 1 000 units of the
- * bucket, not 1. Without the weight a single call could act on the
- * whole cap's worth of messages a thousand times over.
- *
- * Persistence: `<stateDir>/ratelimit.json`, mode 0o600, atomic rename.
- * `stateDir` defaults to `~/.gmail-mcp/` (override with
- * `GMAIL_MCP_STATE_DIR`). State is keyed by bucket; each entry is a
- * Unix-ms timestamp (weight 1) or a `[timestamp, weight]` pair, pruned
- * to the monthly window on every access.
- *
- * Env overrides:
- *   GMAIL_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month   # e.g. "50/day,500/month"
- *   GMAIL_MCP_RATE_LIMIT_DISABLE=true             # disable all limits
- *   GMAIL_MCP_STATE_DIR=/abs/path                 # state directory
- *
- * Design inspired by mercury-invoicing-mcp's middleware.ts.
- */
+Per-bucket dual-window rate limit for write tools.
+
+Each write tool is mapped to a bucket; buckets enforce two rolling
+windows simultaneously:
+  - daily   (24h)
+  - monthly (30-day rolling)
+A call is rejected as soon as either cap is reached. The daily window
+is checked first, so an explicit "Daily Limit Exceeded" is surfaced
+when both caps are hit at the same instant.
+
+Read tools (get/list/search/*) and the local-only `download_*` tools
+are intentionally NOT in TOOL_BUCKET: they do not forge Gmail state, and Google's Gmail API quota is
+measured per-user/second at the platform level. The goal of this
+limiter is to cap irreversible, destructive, or spam-shaped actions
+that a prompt-injected agent could fire in a loop.
+
+Batch tools (`batch_modify_emails`, `batch_delete_emails`,
+`move_to_spam_batch`) are weighted by the number of message IDs they
+carry: a call touching 1 000 messages consumes 1 000 units of the
+bucket, not 1. Without the weight a single call could act on the
+whole cap's worth of messages a thousand times over.
+
+Persistence: `<stateDir>/ratelimit.json`, mode 0o600, atomic rename.
+`stateDir` defaults to `~/.gmail-mcp/` (override with
+`GMAIL_MCP_STATE_DIR`). State is keyed by bucket; each entry is a
+Unix-ms timestamp (weight 1) or a `[timestamp, weight]` pair, pruned
+to the monthly window on every access.
+
+Env overrides:
+  GMAIL_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month   # e.g. "50/day,500/month"
+  GMAIL_MCP_RATE_LIMIT_DISABLE=true             # disable all limits
+  GMAIL_MCP_STATE_DIR=/abs/path                 # state directory
+
+Design inspired by mercury-invoicing-mcp's middleware.ts.
+*/
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -45,12 +45,12 @@ const DAY_MS = 86_400_000;
 const MONTH_MS = 30 * DAY_MS; // 30-day rolling window
 
 /**
- * Tool → bucket. Tools that share a bucket share the same history
- * array. Tools absent from this map (read/list/search/download/get_*)
- * are unlimited — Gmail's server-side quota is the authoritative cap
- * for those; the MCP limiter only exists to prevent burn-through on
- * irreversible write operations.
- */
+Tool → bucket. Tools that share a bucket share the same history
+array. Tools absent from this map (read/list/search/download/get_*)
+are unlimited — Gmail's server-side quota is the authoritative cap
+for those; the MCP limiter only exists to prevent burn-through on
+irreversible write operations.
+*/
 const TOOL_BUCKET: Record<string, string> = {
   // Outbound mail (irreversible, spammable → the primary risk we cap)
   send_email: "send",
@@ -97,25 +97,25 @@ const TOOL_BUCKET: Record<string, string> = {
 };
 
 /**
- * The canonical "this tool mutates Gmail-side state" set, derived from
- * TOOL_BUCKET so the dry-run gate (`src/middleware.ts`) and the rate
- * limiter can never drift apart: a write tool is dry-run'd if and only
- * if it is rate-limited. `test/write-tools-coherence.test.ts` checks it
- * against every registered tool definition.
- */
+The canonical "this tool mutates Gmail-side state" set, derived from
+TOOL_BUCKET so the dry-run gate (`src/middleware.ts`) and the rate
+limiter can never drift apart: a write tool is dry-run'd if and only
+if it is rate-limited. `test/write-tools-coherence.test.ts` checks it
+against every registered tool definition.
+*/
 export const WRITE_TOOLS: ReadonlySet<string> = new Set(Object.keys(TOOL_BUCKET));
 
 /**
- * Tools that write ONLY to the local filesystem, inside the download
- * jail (`GMAIL_MCP_DOWNLOAD_DIR`), and never mutate the mailbox. They
- * carry `readOnlyHint: false` (they do change the environment) but are
- * deliberately neither rate-limited nor dry-run'd: there is no Gmail
- * write to preview or to cap, and the jail owns their hardening.
- */
+Tools that write ONLY to the local filesystem, inside the download
+jail (`GMAIL_MCP_DOWNLOAD_DIR`), and never mutate the mailbox. They
+carry `readOnlyHint: false` (they do change the environment) but are
+deliberately neither rate-limited nor dry-run'd: there is no Gmail
+write to preview or to cap, and the jail owns their hardening.
+*/
 /**
- * Tools whose rate-limit weight is the number of message IDs they act
- * on (see `callWeight`). Every other tool weighs 1 per call.
- */
+Tools whose rate-limit weight is the number of message IDs they act
+on (see `callWeight`). Every other tool weighs 1 per call.
+*/
 const PER_MESSAGE_TOOLS: ReadonlySet<string> = new Set([
   "batch_modify_emails",
   "batch_delete_emails",
@@ -123,10 +123,10 @@ const PER_MESSAGE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Rate-limit weight of one call: the length of `messageIds` for the
- * batch tools, 1 for everything else (and never less than 1, so an
- * empty or malformed batch still counts as one call).
- */
+Rate-limit weight of one call: the length of `messageIds` for the
+batch tools, 1 for everything else (and never less than 1, so an
+empty or malformed batch still counts as one call).
+*/
 export function callWeight(toolName: string, args: unknown): number {
   if (!PER_MESSAGE_TOOLS.has(toolName)) return 1;
   if (args && typeof args === "object" && !Array.isArray(args)) {
@@ -148,33 +148,33 @@ interface BucketLimit {
 }
 
 /**
- * Defaults sized for "personal assistant" workloads, not bulk-mail, and
- * always well below the upstream Google Workspace caps so the MCP
- * safeguard surfaces BEFORE Google's own quota error.
- *
- * Upstream reference
- * (https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace):
- *   - Daily send: 2000/day (standard), 1500/day (mail merge), 500/day (trial)
- *   - Unique recipients: 3000/day (500 external on trial)
- *
- * `send` is capped at 100/day to mirror the upper end of human
- * professional workload (~40 emails/day per knowledge worker, with
- * a 2.5× cushion for busy days). The previous 400/day default was
- * sized to trip BEFORE the 500/day Workspace trial cap, but that
- * left an order-of-magnitude headroom for a prompt-injected agent
- * to spam before the limiter fired. The new default trips much
- * earlier in the abuse curve and still covers every legitimate
- * personal-assistant workload — heavy users override via
- * `GMAIL_MCP_RATE_LIMIT_send=400/day,6000/month` to opt back in.
- *
- * `modify` and `delete` count MESSAGES for the batch tools (see
- * `callWeight`), so their caps are sized in messages: 5 000 label /
- * read-state / archive changes a day covers five full 1 000-message
- * batches — a large inbox clean-up — and still stops a runaway loop.
- * Permanent deletion stays an order of magnitude lower (1 000 a day).
- *
- * Override any bucket with `GMAIL_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month`.
- */
+Defaults sized for "personal assistant" workloads, not bulk-mail, and
+always well below the upstream Google Workspace caps so the MCP
+safeguard surfaces BEFORE Google's own quota error.
+
+Upstream reference
+(https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace):
+  - Daily send: 2000/day (standard), 1500/day (mail merge), 500/day (trial)
+  - Unique recipients: 3000/day (500 external on trial)
+
+`send` is capped at 100/day to mirror the upper end of human
+professional workload (~40 emails/day per knowledge worker, with
+a 2.5× cushion for busy days). The previous 400/day default was
+sized to trip BEFORE the 500/day Workspace trial cap, but that
+left an order-of-magnitude headroom for a prompt-injected agent
+to spam before the limiter fired. The new default trips much
+earlier in the abuse curve and still covers every legitimate
+personal-assistant workload — heavy users override via
+`GMAIL_MCP_RATE_LIMIT_send=400/day,6000/month` to opt back in.
+
+`modify` and `delete` count MESSAGES for the batch tools (see
+`callWeight`), so their caps are sized in messages: 5 000 label /
+read-state / archive changes a day covers five full 1 000-message
+batches — a large inbox clean-up — and still stops a runaway loop.
+Permanent deletion stays an order of magnitude lower (1 000 a day).
+
+Override any bucket with `GMAIL_MCP_RATE_LIMIT_<BUCKET>=D/day,M/month`.
+*/
 const DEFAULT_BUCKET_LIMITS: Record<string, BucketLimit> = {
   send: { daily: 100, monthly: 2000 },
   delete: { daily: 1000, monthly: 10_000 },
@@ -188,14 +188,13 @@ const DEFAULT_BUCKET_LIMITS: Record<string, BucketLimit> = {
 function parseOverride(raw: string): BucketLimit | null {
   const parts = raw.split(",").map((s) => s.trim());
   const [dailyPart, monthlyPart] = parts;
-  if (parts.length !== 2 || !dailyPart || !monthlyPart) return null;
-  const dailyM = dailyPart.match(/^(\d+)\s*\/\s*day$/i);
-  const monthlyM = monthlyPart.match(/^(\d+)\s*\/\s*month$/i);
+  if (!dailyPart || !monthlyPart || parts.length !== 2) return null;
+  const dailyM = /^(\d+)\s*\/\s*day$/i.exec(dailyPart);
+  const monthlyM = /^(\d+)\s*\/\s*month$/i.exec(monthlyPart);
   if (!dailyM || !monthlyM || !dailyM[1] || !monthlyM[1]) return null;
   const daily = Number(dailyM[1]);
   const monthly = Number(monthlyM[1]);
-  if (daily < 1 || monthly < 1) return null;
-  return { daily, monthly };
+  return daily < 1 || monthly < 1 ? null : { daily, monthly };
 }
 
 function getBucketLimit(bucket: string): BucketLimit | null {
@@ -211,7 +210,9 @@ function getBucketLimit(bucket: string): BucketLimit | null {
   return DEFAULT_BUCKET_LIMITS[bucket] ?? null;
 }
 
-/** A recorded call: a timestamp (weight 1) or `[timestamp, weight]`. */
+/**
+A recorded call: a timestamp (weight 1) or `[timestamp, weight]`.
+*/
 type CallEntry = number | [number, number];
 
 function entryTime(entry: CallEntry): number {
@@ -223,14 +224,14 @@ function entryWeight(entry: CallEntry): number {
 }
 
 function isCallEntry(value: unknown): value is CallEntry {
-  if (typeof value === "number") return true;
   return (
-    Array.isArray(value) &&
-    value.length === 2 &&
-    typeof value[0] === "number" &&
-    typeof value[1] === "number" &&
-    Number.isInteger(value[1]) &&
-    value[1] >= 1
+    typeof value === "number" ||
+    (Array.isArray(value) &&
+      value.length === 2 &&
+      typeof value[0] === "number" &&
+      typeof value[1] === "number" &&
+      Number.isSafeInteger(value[1]) &&
+      value[1] >= 1)
   );
 }
 
@@ -241,10 +242,10 @@ function totalWeight(entries: readonly CallEntry[]): number {
 }
 
 /**
- * Milliseconds until `needed` units fit under `limit` in a window of
- * `windowMs`: walk the entries oldest first and find the one whose
- * expiry frees enough room. `entries` must all be inside the window.
- */
+Milliseconds until `needed` units fit under `limit` in a window of
+`windowMs`: walk the entries oldest first and find the one whose
+expiry frees enough room. `entries` must all be inside the window.
+*/
 function retryAfter(
   entries: readonly CallEntry[],
   limit: number,
@@ -271,7 +272,7 @@ const callHistory = new Map<string, CallEntry[]>();
 // `stateLoaded` flag, this does NOT cache the in-memory state — every
 // enforce call re-reads the file (see the Critical CR comment on
 // cross-process stale reads).
-let readOk = false;
+const readState = { isOk: false };
 
 function getStateFile(): string {
   const directory = process.env.GMAIL_MCP_STATE_DIR || join(homedir(), ".gmail-mcp");
@@ -298,7 +299,7 @@ function loadCallHistory(): void {
     if (code === "ENOENT") {
       // Cold start: no prior state. readOk so the first persist succeeds.
       callHistory.clear();
-      readOk = true;
+      readState.isOk = true;
       return;
     }
     // Any other read error: do NOT mark readOk. Persisting with an
@@ -326,11 +327,11 @@ function loadCallHistory(): void {
       `[ratelimit] corrupted state at ${path}, starting fresh: ${(error as Error).message}`,
     );
   }
-  readOk = true;
+  readState.isOk = true;
 }
 
 function persistCallHistory(): void {
-  if (!readOk) return;
+  if (!readState.isOk) return;
   const path = getStateFile();
   // Outside the try on purpose: under vitest, a write to the real
   // `~/.gmail-mcp/ratelimit.json` must fail the call, not be logged and
@@ -342,8 +343,7 @@ function persistCallHistory(): void {
   const tmp = `${path}.${process.pid}.${randomUUID()}.tmp`;
   try {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    const obj: Record<string, CallEntry[]> = {};
-    for (const [k, v] of callHistory) obj[k] = v;
+    const obj: Record<string, CallEntry[]> = Object.fromEntries(callHistory);
     writeFileSync(tmp, JSON.stringify(obj), { mode: 0o600 });
     renameSync(tmp, path);
   } catch (error) {
@@ -351,9 +351,11 @@ function persistCallHistory(): void {
   }
 }
 
-/** Reset in-memory call history + readOk gate. Used by tests. */
+/**
+Reset in-memory call history + readOk gate. Used by tests.
+*/
 export function resetRateLimitHistory(): void {
-  readOk = false;
+  readState.isOk = false;
   callHistory.clear();
 }
 
@@ -384,16 +386,16 @@ export class RateLimitError extends Error {
 }
 
 /**
- * Enforce both rate-limit windows for a tool call.
- *
- * - No-op for read tools and tools absent from TOOL_BUCKET
- * - `weight` is the number of units the call consumes (see
- *   `callWeight`): 1 for a normal call, the message count for a batch
- * - Prunes records older than the monthly window before counting
- * - Daily window checked first
- * - On allow: records the call with its weight and persists state
- * - On deny: throws RateLimitError with the limit type that failed
- */
+Enforce both rate-limit windows for a tool call.
+
+- No-op for read tools and tools absent from TOOL_BUCKET
+- `weight` is the number of units the call consumes (see
+  `callWeight`): 1 for a normal call, the message count for a batch
+- Prunes records older than the monthly window before counting
+- Daily window checked first
+- On allow: records the call with its weight and persists state
+- On deny: throws RateLimitError with the limit type that failed
+*/
 export function enforceRateLimit(toolName: string, weight = 1): void {
   if (process.env.GMAIL_MCP_RATE_LIMIT_DISABLE === "true") return;
 
@@ -435,10 +437,10 @@ export function enforceRateLimit(toolName: string, weight = 1): void {
 }
 
 /**
- * Format a RateLimitError into the MCP ToolResult content payload.
- * Mirrors mercury-invoicing-mcp's format so MCP clients that already
- * surface one can surface the other.
- */
+Format a RateLimitError into the MCP ToolResult content payload.
+Mirrors mercury-invoicing-mcp's format so MCP clients that already
+surface one can surface the other.
+*/
 export function formatRateLimitError(err: RateLimitError): string {
   const retryAt = new Date(Date.now() + err.retryAfterMs).toISOString();
   return JSON.stringify(
@@ -457,6 +459,8 @@ export function formatRateLimitError(err: RateLimitError): string {
   );
 }
 
-/** Test helper: export the tool → bucket map for property-based tests. */
+/**
+Test helper: export the tool → bucket map for property-based tests.
+*/
 export const _TOOL_BUCKET = TOOL_BUCKET;
 export const _DEFAULT_BUCKET_LIMITS = DEFAULT_BUCKET_LIMITS;

@@ -1,22 +1,22 @@
 /**
- * Runtime entry point for the Gmail MCP server.
- *
- * `runServer({ argv, env, log, exit })` orchestrates the full boot
- * sequence — credentials load, optional `auth` subcommand, gaxios
- * timeout, startup invalid_grant probe, and the stdio transport
- * handoff to the `createServer` factory in `src/server.ts`.
- *
- * Extracted from `src/index.ts` so the orchestration is reachable
- * from unit tests via dependency injection (`argv`/`env`/`log`/`exit`)
- * without booting a real `StdioServerTransport`. Aligns with the
- * `klodr/faxdrop-mcp` and `klodr/mercury-invoicing-mcp` pattern
- * where `src/index.ts` collapses to a 10-line CLI shim.
- *
- * Pure helpers exported for direct testing:
- *   - `parseCallbackArg(argv)` — finds the `http(s)://…` positional
- *   - `parseScopesArg(argv)` — `--scopes=` parsing + validation
- *   - `parseTimeoutMs(raw, log)` — `GMAIL_MCP_TIMEOUT_MS` parsing
- */
+Runtime entry point for the Gmail MCP server.
+
+`runServer({ argv, env, log, exit })` orchestrates the full boot
+sequence — credentials load, optional `auth` subcommand, gaxios
+timeout, startup invalid_grant probe, and the stdio transport
+handoff to the `createServer` factory in `src/server.ts`.
+
+Extracted from `src/index.ts` so the orchestration is reachable
+from unit tests via dependency injection (`argv`/`env`/`log`/`exit`)
+without booting a real `StdioServerTransport`. Aligns with the
+`klodr/faxdrop-mcp` and `klodr/mercury-invoicing-mcp` pattern
+where `src/index.ts` collapses to a 10-line CLI shim.
+
+Pure helpers exported for direct testing:
+  - `parseCallbackArg(argv)` — finds the `http(s)://…` positional
+  - `parseScopesArg(argv)` — `--scopes=` parsing + validation
+  - `parseTimeoutMs(raw, log)` — `GMAIL_MCP_TIMEOUT_MS` parsing
+*/
 
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { gmail as createGmailClient } from "@googleapis/gmail";
@@ -40,38 +40,38 @@ export const DEFAULT_TIMEOUT_MS = 60_000;
 
 export interface RunServerOpts {
   /**
-   * The full argv slice as passed by Node (`process.argv`). The
-   * orchestrator scans for a positional callback URL and the
-   * `--scopes=` flag.
-   */
+  The full argv slice as passed by Node (`process.argv`). The
+  orchestrator scans for a positional callback URL and the
+  `--scopes=` flag.
+  */
   argv: readonly string[];
   /**
-   * Process env (`process.env`). Honoured keys: `GMAIL_OAUTH_PATH`,
-   * `GMAIL_CREDENTIALS_PATH`, `GMAIL_MCP_TIMEOUT_MS`. Defaults
-   * resolve `~/.gmail-mcp/{gcp-oauth.keys,credentials}.json`.
-   */
+  Process env (`process.env`). Honoured keys: `GMAIL_OAUTH_PATH`,
+  `GMAIL_CREDENTIALS_PATH`, `GMAIL_MCP_TIMEOUT_MS`. Defaults
+  resolve `~/.gmail-mcp/{gcp-oauth.keys,credentials}.json`.
+  */
   env: NodeJS.ProcessEnv;
   /**
-   * stderr writer (defaults to `console.error`). Lets tests capture
-   * the boot diagnostic stream without polluting test output.
-   */
+  stderr writer (defaults to `console.error`). Lets tests capture
+  the boot diagnostic stream without polluting test output.
+  */
   log?: (msg: string, ...rest: unknown[]) => void;
   /**
-   * Process-exit hook (defaults to `process.exit`). Lets tests
-   * assert the exit code on the auth-subcommand paths without
-   * killing the test runner.
-   */
+  Process-exit hook (defaults to `process.exit`). Lets tests
+  assert the exit code on the auth-subcommand paths without
+  killing the test runner.
+  */
   exit?: (code: number) => never;
 }
 
 /**
- * `pair add <address> | pair remove <address> | pair list` — the
- * human-side door to the paired-recipient allowlist. When
- * `GMAIL_MCP_RECIPIENT_PAIRING=true`, the model cannot pair an address
- * through gmail-mcp (see `pair_recipient`), so this command is how a
- * person at a terminal approves one when the MCP client cannot ask
- * them to confirm. Needs no OAuth keys: it only touches `paired.json`.
- */
+`pair add <address> | pair remove <address> | pair list` — the
+human-side door to the paired-recipient allowlist. When
+`GMAIL_MCP_RECIPIENT_PAIRING=true`, the model cannot pair an address
+through gmail-mcp (see `pair_recipient`), so this command is how a
+person at a terminal approves one when the MCP client cannot ask
+them to confirm. Needs no OAuth keys: it only touches `paired.json`.
+*/
 export function runPairCommand(
   args: readonly string[],
   log: (msg: string, ...rest: unknown[]) => void,
@@ -110,22 +110,22 @@ export function runPairCommand(
 }
 
 /**
- * Find the positional callback URL in argv (first arg starting with
- * `http://` or `https://`). Returns `undefined` when no positional is
- * present — `loadCredentials` then defaults to
- * `http://localhost:3000/oauth2callback`.
- */
+Find the positional callback URL in argv (first arg starting with
+`http://` or `https://`). Returns `undefined` when no positional is
+present — `loadCredentials` then defaults to
+`http://localhost:3000/oauth2callback`.
+*/
 export function parseCallbackArg(argv: readonly string[]): string | undefined {
   return argv.find((arg) => arg.startsWith("http://") || arg.startsWith("https://"));
 }
 
 /**
- * Parse `--scopes=…` from argv. Returns the requested scope set
- * (defaulting to `DEFAULT_SCOPES` when no flag is supplied),
- * validation result, the list of unknown shorthand scope names, and
- * a `flagPresent` boolean so the caller can branch on "no flag, use
- * defaults" vs "flag with valid scopes".
- */
+Parse `--scopes=…` from argv. Returns the requested scope set
+(defaulting to `DEFAULT_SCOPES` when no flag is supplied),
+validation result, the list of unknown shorthand scope names, and
+a `flagPresent` boolean so the caller can branch on "no flag, use
+defaults" vs "flag with valid scopes".
+*/
 export function parseScopesArg(argv: readonly string[]): {
   scopes: string[];
   valid: boolean;
@@ -164,20 +164,20 @@ export function parseScopesArg(argv: readonly string[]): {
 }
 
 /**
- * Parse `GMAIL_MCP_TIMEOUT_MS` env var into a positive integer. A
- * negative / decimal / non-numeric value silently reopens the
- * hang-forever path on a slow Gmail response, so we validate
- * explicitly and fall back to `DEFAULT_TIMEOUT_MS` (60 s) with a
- * stderr warning on misconfiguration. Pure — no side effects beyond
- * the optional `log` call.
- */
+Parse `GMAIL_MCP_TIMEOUT_MS` env var into a positive integer. A
+negative / decimal / non-numeric value silently reopens the
+hang-forever path on a slow Gmail response, so we validate
+explicitly and fall back to `DEFAULT_TIMEOUT_MS` (60 s) with a
+stderr warning on misconfiguration. Pure — no side effects beyond
+the optional `log` call.
+*/
 export function parseTimeoutMs(
   raw: string | undefined,
   log: (msg: string, ...rest: unknown[]) => void,
 ): number {
   if (raw === undefined) return DEFAULT_TIMEOUT_MS;
   const parsed = Number(raw);
-  if (Number.isInteger(parsed) && parsed > 0) return parsed;
+  if (Number.isSafeInteger(parsed) && parsed > 0) return parsed;
   log(
     `Invalid GMAIL_MCP_TIMEOUT_MS="${raw}" (must be a positive integer); falling back to ${DEFAULT_TIMEOUT_MS}ms.`,
   );
@@ -185,15 +185,15 @@ export function parseTimeoutMs(
 }
 
 /**
- * Full boot orchestration. Loads OAuth credentials, dispatches the
- * `auth` subcommand if present, otherwise wires the gmail client into
- * `createServer` and connects to the supplied stdio transport.
- *
- * The transport factory is hard-wired to `StdioServerTransport` —
- * tests that need to skip the actual server.connect() exercise the
- * exported pure helpers directly + the auth-subcommand path (which
- * exits before reaching the transport).
- */
+Full boot orchestration. Loads OAuth credentials, dispatches the
+`auth` subcommand if present, otherwise wires the gmail client into
+`createServer` and connects to the supplied stdio transport.
+
+The transport factory is hard-wired to `StdioServerTransport` —
+tests that need to skip the actual server.connect() exercise the
+exported pure helpers directly + the auth-subcommand path (which
+exits before reaching the transport).
+*/
 export async function runServer(opts: RunServerOpts): Promise<void> {
   /* v8 ignore start -- trivial pass-through defaults; tests
      always inject log + exit. The default arrow bodies are

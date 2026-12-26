@@ -37,7 +37,7 @@ export class QuotaError extends Error {
 }
 function retryTime(message: string): string | undefined {
   const raw = /Retry after (\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d))/i.exec(message)?.[1];
-  const time = raw ? Date.parse(raw) : Number.NaN;
+  const time = raw ? Date.parse(raw) : NaN;
   return Number.isFinite(time) ? new Date(time).toISOString() : undefined;
 }
 function safeReason(reason: string): string {
@@ -98,16 +98,16 @@ export function createQuotaOptions({
     const header = headers.get("retry-after");
     const headerDelay =
       header === null
-        ? Number.NaN
+        ? NaN
         : /^\d+(?:\.\d+)?$/.test(header)
           ? Number(header) * 1000
           : Date.parse(header) - now();
     const iso = retryTime(data.error?.message ?? "");
-    const messageDelay = iso ? Date.parse(iso) - now() : Number.NaN;
-    const known = Number.isFinite(headerDelay) || Number.isFinite(messageDelay);
+    const messageDelay = iso ? Date.parse(iso) - now() : NaN;
+    const isKnown = Number.isFinite(headerDelay) || Number.isFinite(messageDelay);
     const delay = Math.max(
       1000,
-      known
+      isKnown
         ? Math.max(
             Number.isFinite(headerDelay) ? headerDelay : 0,
             Number.isFinite(messageDelay) ? messageDelay : 0,
@@ -116,7 +116,7 @@ export function createQuotaOptions({
     );
     return {
       delay,
-      retryAt: new Date(now() + (known ? delay : 60_000)).toISOString(),
+      retryAt: new Date(now() + (isKnown ? delay : 60_000)).toISOString(),
       header,
       iso,
     };

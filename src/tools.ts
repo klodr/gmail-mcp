@@ -90,8 +90,7 @@ const coerceIntPreprocess = (val: unknown): unknown => {
     // from a strict-JSON client" contract we advertise. A regex keeps
     // the coercion surface narrow and predictable.
     const trimmed = val.trim();
-    if (!/^-?\d+$/.test(trimmed)) return val;
-    return Number(trimmed);
+    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : val;
   }
   return val;
 };
