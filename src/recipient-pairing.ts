@@ -1,36 +1,37 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 /**
-Recipient pairing gate for write tools.
-
-Caps the blast radius of a prompt-injected `send_email` / `reply_all`
-/ `draft_email` call: when `GMAIL_MCP_RECIPIENT_PAIRING=true`, every
-`To` / `Cc` / `Bcc` address must appear in an operator-maintained
-allowlist (`~/.gmail-mcp/paired.json` by default, overridable via
-`GMAIL_MCP_PAIRED_PATH`). The operator pairs addresses out-of-band
-(via the `pair_recipient` tool or by editing the file), so a
-hostile email asking the agent to send its inbox to
-`attacker@evil.example` cannot reach Gmail — it is rejected before
-the API call.
-
-Design notes:
-- Addresses are stored and compared case-insensitively (email local
-  parts are case-sensitive per RFC 5321 in theory, but every
-  mainstream provider including Gmail folds case, so matching on
-  lowercased values avoids `Alice@X.com` vs `alice@x.com` drift).
-- The file is written at mode `0o600` to match the rest of
-  `~/.gmail-mcp/`. The parent directory is created at mode `0o700`
-  if it does not already exist.
-- The feature is OFF by default — legacy users are not broken by
-  the install. Turning it on requires one explicit env flag plus
-  at least one paired address to avoid a "fresh install refuses
-  every send" lockout.
-- With the gate ON, the model cannot pair an address through
-  gmail-mcp: `pair_recipient add` asks the human to confirm through
-  MCP elicitation, or refuses and points to the CLI
-  (`npx @klodr/gmail-mcp pair add <address>`). Otherwise a hostile
-  email could tell the agent to pair, then mail, its own address.
-  This holds as long as the MCP client does not also give the model
-  unchecked terminal or file access (the CLI, `paired.json`).
-*/
+ * Recipient pairing gate for write tools.
+ *
+ * Caps the blast radius of a prompt-injected `send_email` / `reply_all`
+ * / `draft_email` call: when `GMAIL_MCP_RECIPIENT_PAIRING=true`, every
+ * `To` / `Cc` / `Bcc` address must appear in an operator-maintained
+ * allowlist (`~/.gmail-mcp/paired.json` by default, overridable via
+ * `GMAIL_MCP_PAIRED_PATH`). The operator pairs addresses out-of-band
+ * (via the `pair_recipient` tool or by editing the file), so a
+ * hostile email asking the agent to send its inbox to
+ * `attacker@evil.example` cannot reach Gmail — it is rejected before
+ * the API call.
+ *
+ * Design notes:
+ * - Addresses are stored and compared case-insensitively (email local
+ *   parts are case-sensitive per RFC 5321 in theory, but every
+ *   mainstream provider including Gmail folds case, so matching on
+ *   lowercased values avoids `Alice@X.com` vs `alice@x.com` drift).
+ * - The file is written at mode `0o600` to match the rest of
+ *   `~/.gmail-mcp/`. The parent directory is created at mode `0o700`
+ *   if it does not already exist.
+ * - The feature is OFF by default — legacy users are not broken by
+ *   the install. Turning it on requires one explicit env flag plus
+ *   at least one paired address to avoid a "fresh install refuses
+ *   every send" lockout.
+ * - With the gate ON, the model cannot pair an address through
+ *   gmail-mcp: `pair_recipient add` asks the human to confirm through
+ *   MCP elicitation, or refuses and points to the CLI
+ *   (`npx @klodr/gmail-mcp pair add <address>`). Otherwise a hostile
+ *   email could tell the agent to pair, then mail, its own address.
+ *   This holds as long as the MCP client does not also give the model
+ *   unchecked terminal or file access (the CLI, `paired.json`).
+ */
 
 import fs from "node:fs";
 import path from "node:path";

@@ -167,7 +167,7 @@ LLM does not have to compose `criteria` + `action` from scratch.
 export const filterTemplates = {
   /**
   Filter inbound messages whose `From` matches a specific sender.
-  
+
   @param senderEmail - Email address to match (exact or substring;
                        Gmail's `from:` operator)
   @param labelIds - Labels to add to matching messages
@@ -189,7 +189,7 @@ export const filterTemplates = {
 
   /**
   Filter inbound messages whose `Subject` matches a specific string.
-  
+
   @param subjectText - Subject string to match (Gmail's `subject:`
                        operator — substring/phrase match,
                        case-insensitive: `subject:report` matches
@@ -214,7 +214,7 @@ export const filterTemplates = {
 
   /**
   Filter inbound messages that carry at least one attachment.
-  
+
   @param labelIds - Labels to add to matching messages
   @returns Filter `{ criteria, action }` ready for the Gmail API
   */
@@ -229,7 +229,7 @@ export const filterTemplates = {
   Filter inbound messages above a size threshold. Uses the Gmail
   `size` criterion with `"larger"` comparison — the underlying API
   counts bytes including encoded attachments.
-  
+
   @param sizeInBytes - Lower bound in bytes (strict "larger than")
   @param labelIds - Labels to add to matching messages
   @returns Filter `{ criteria, action }` ready for the Gmail API
@@ -247,7 +247,7 @@ export const filterTemplates = {
   text fragment. The string is emitted quoted so the Gmail search
   parser treats it as a phrase match rather than whitespace-split
   tokens.
-  
+
   @param searchText - Literal text to look for (wrapped in quotes
                       before being passed as a Gmail `query`)
   @param labelIds - Labels to add to matching messages
@@ -270,7 +270,7 @@ export const filterTemplates = {
   Filter mailing-list inbound messages. Matches both the standard
   RFC 2369 `List-Id` header (via `list:` operator) and legacy
   `Subject: [listname] …` tags, since many lists only set one.
-  
+
   @param listIdentifier - List-Id or bracketed-subject tag to match
   @param labelIds - Labels to add to matching messages
   @param archive - When `true` (default), also remove `INBOX` so

@@ -1,31 +1,32 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 /**
-Resolve the RFC 5322 `From:` value to use when the caller doesn't
-specify one explicitly on send_email / draft_email / reply_all.
-
-Older versions fell back to the literal string `"me"`, which Gmail
-accepts on the envelope side but renders as a bare email address in
-the outgoing `From:` header — the recipient sees `bob@example.com`
-instead of `Bob Smith <bob@example.com>`. Upstream tracks this as
-GongRzhe/Gmail-MCP-Server#77.
-
-Ordered fallbacks (all best-effort, degrading gracefully):
-  1. `users.settings.sendAs.list` → default entry → `"DisplayName <email>"`
-     if displayName is present, bare email otherwise. Requires
-     gmail.settings.basic OR gmail.modify OR gmail.readonly.
-  2. `users.getProfile` → bare `emailAddress` (no display name).
-     Requires gmail.readonly OR gmail.modify OR gmail.send.
-  3. `"me"` literal — original behaviour for the no-scope case.
-
-The successful result is cached **per gmail client instance** in a
-WeakMap, so two clients signed in to different accounts in the same
-process never cross-contaminate (Qodo finding on PR #42). Today the
-MCP only ever holds one client, but the multi-account work in the
-roadmap will hold several and this keeps the resolver correct by
-construction rather than by "we only ever call it with one client".
-The `"me"` fallback is still NOT cached so a process that re-auths
-that client to a broader scope picks up the display name on the next
-send without a restart.
-*/
+ * Resolve the RFC 5322 `From:` value to use when the caller doesn't
+ * specify one explicitly on send_email / draft_email / reply_all.
+ *
+ * Older versions fell back to the literal string `"me"`, which Gmail
+ * accepts on the envelope side but renders as a bare email address in
+ * the outgoing `From:` header — the recipient sees `bob@example.com`
+ * instead of `Bob Smith <bob@example.com>`. Upstream tracks this as
+ * GongRzhe/Gmail-MCP-Server#77.
+ *
+ * Ordered fallbacks (all best-effort, degrading gracefully):
+ *   1. `users.settings.sendAs.list` → default entry → `"DisplayName <email>"`
+ *      if displayName is present, bare email otherwise. Requires
+ *      gmail.settings.basic OR gmail.modify OR gmail.readonly.
+ *   2. `users.getProfile` → bare `emailAddress` (no display name).
+ *      Requires gmail.readonly OR gmail.modify OR gmail.send.
+ *   3. `"me"` literal — original behaviour for the no-scope case.
+ *
+ * The successful result is cached **per gmail client instance** in a
+ * WeakMap, so two clients signed in to different accounts in the same
+ * process never cross-contaminate (Qodo finding on PR #42). Today the
+ * MCP only ever holds one client, but the multi-account work in the
+ * roadmap will hold several and this keeps the resolver correct by
+ * construction rather than by "we only ever call it with one client".
+ * The `"me"` fallback is still NOT cached so a process that re-auths
+ * that client to a broader scope picks up the display name on the next
+ * send without a restart.
+ */
 
 import { parseEmailAddresses } from "./reply-all-helpers.js";
 

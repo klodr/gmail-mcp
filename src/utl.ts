@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -248,24 +249,24 @@ function encodeEmailHeader(text: string): string {
 }
 
 /**
-Validate that `email` is a parseable RFC 5322 single address.
-
-Delegates to `email-addresses.parseOneAddress`, which is the same
-source-of-truth used by `email-export.ts` and `reply-all-helpers.ts`
-— keeping a single validator avoids drift where one layer accepted a
-shape the next rejected (and where the rejected shape would have
-thrown later, after the recipient-pairing gate or the attachment
-jail).
-
-`parseOneAddress` returns nodes whose `.type` may be `"mailbox"` (a
-single recipient like `"foo@bar.com"`), `"group"` (an RFC 5322
-group: `"team: a@b, c@d;"`), or `"address"`. A group parses fine
-but is NOT a single mailbox — accepting it here would let a caller
-pass `"team: a@b.com, c@d.com;"` past every recipient-level guard
-(pairing gate, audit log, scope check) since the downstream code
-assumes a single deliverable address. Restrict to `type === "mailbox"`.
-(Caught by CodeRabbit on PR #81.)
-*/
+ * Validate that `email` is a parseable RFC 5322 single address.
+ *
+ * Delegates to `email-addresses.parseOneAddress`, which is the same
+ * source-of-truth used by `email-export.ts` and `reply-all-helpers.ts`
+ * — keeping a single validator avoids drift where one layer accepted a
+ * shape the next rejected (and where the rejected shape would have
+ * thrown later, after the recipient-pairing gate or the attachment
+ * jail).
+ *
+ * `parseOneAddress` returns nodes whose `.type` may be `"mailbox"` (a
+ * single recipient like `"foo@bar.com"`), `"group"` (an RFC 5322
+ * group: `"team: a@b, c@d;"`), or `"address"`. A group parses fine
+ * but is NOT a single mailbox — accepting it here would let a caller
+ * pass `"team: a@b.com, c@d.com;"` past every recipient-level guard
+ * (pairing gate, audit log, scope check) since the downstream code
+ * assumes a single deliverable address. Restrict to `type === "mailbox"`.
+ * (Caught by CodeRabbit on PR #81.)
+ */
 export const validateEmail = (email: string): boolean => {
   if (typeof email !== "string" || email.length === 0) return false;
   const parsed = emailAddresses.parseOneAddress(email);

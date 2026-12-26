@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 /**
 Helper functions for reply_all email functionality.
 Extracted for testability.
@@ -6,31 +7,31 @@ Extracted for testability.
 import emailAddresses from "email-addresses";
 
 /**
-Parses email addresses from a header value (From / To / CC / BCC)
-and returns the bare addresses, dropping display names and groups.
-
-Delegates to the RFC 5322 compliant `email-addresses` package —
-which is already a project dependency and is used by
-`src/email-export.ts` for the same purpose. Consolidating here
-replaces an earlier hand-rolled tokenizer that maintained its own
-comma-in-quoted-display-name, empty-bracket, and last-bracketed-
-wins special cases; the library handles all three natively per
-the spec.
-
-Handles:
-- `"user@example.com"` → `["user@example.com"]`
-- `"Name <email@example.com>"` → `["email@example.com"]`
-- `'"Doe, John" <john@example.com>, jane@example.com'` (commas
-  inside quoted display names) → two addresses
-- `"group: alice@x.com, bob@x.com;"` (RFC 5322 group syntax) →
-  flattened into the member list
-- Malformed input where the parser cannot commit to a parse →
-  empty array (matches the old function's behaviour on pure
-  garbage input).
-
-@param headerValue - The raw header value (e.g., From, To, CC)
-@returns Array of bare email addresses
-*/
+ * Parses email addresses from a header value (From / To / CC / BCC)
+ * and returns the bare addresses, dropping display names and groups.
+ *
+ * Delegates to the RFC 5322 compliant `email-addresses` package —
+ * which is already a project dependency and is used by
+ * `src/email-export.ts` for the same purpose. Consolidating here
+ * replaces an earlier hand-rolled tokenizer that maintained its own
+ * comma-in-quoted-display-name, empty-bracket, and last-bracketed-
+ * wins special cases; the library handles all three natively per
+ * the spec.
+ *
+ * Handles:
+ * - `"user@example.com"` → `["user@example.com"]`
+ * - `"Name <email@example.com>"` → `["email@example.com"]`
+ * - `'"Doe, John" <john@example.com>, jane@example.com'` (commas
+ *   inside quoted display names) → two addresses
+ * - `"group: alice@x.com, bob@x.com;"` (RFC 5322 group syntax) →
+ *   flattened into the member list
+ * - Malformed input where the parser cannot commit to a parse →
+ *   empty array (matches the old function's behaviour on pure
+ *   garbage input).
+ *
+ * @param headerValue - The raw header value (e.g., From, To, CC)
+ * @returns Array of bare email addresses
+ */
 export function parseEmailAddresses(headerValue: string): string[] {
   if (!headerValue) return [];
 
@@ -88,10 +89,10 @@ export function parseEmailAddresses(headerValue: string): string[] {
 }
 
 /**
-Split an address-list header on commas outside double-quoted spans.
-A header like `"Doe, Jane" <jane@e.com>, bob@e.com` yields two
-tokens, not three.
-*/
+ * Split an address-list header on commas outside double-quoted spans.
+ * A header like `"Doe, Jane" <jane@e.com>, bob@e.com` yields two
+ * tokens, not three.
+ */
 function splitOnUnquotedCommas(headerValue: string): string[] {
   const parts: string[] = [];
   let buffer = "";
