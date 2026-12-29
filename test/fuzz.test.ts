@@ -20,8 +20,8 @@ import { createEmailMessage, sanitizeHeaderValue } from "../src/utl.js";
 import { parseEmailAddresses } from "../src/reply-all-helpers.js";
 
 describe("Fuzz: sanitizeHeaderValue invariant", () => {
-  it("never leaves \\r, \\n or \\0 in the output", () => {
-    fc.assert(
+  it("never leaves \\r, \\n or \\0 in the output", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 1024 }), (raw) => {
         const sanitized = sanitizeHeaderValue(raw);
         expect(sanitized).not.toMatch(/[\r\n\0]/);
@@ -30,8 +30,8 @@ describe("Fuzz: sanitizeHeaderValue invariant", () => {
     );
   });
 
-  it("shrinks every test case with known CRLF to a clean output", () => {
-    fc.assert(
+  it("shrinks every test case with known CRLF to a clean output", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 512 }), fc.string({ maxLength: 512 }), (a, b) => {
         const raw = `${a}\r\nBcc: attacker@evil.com\r\n${b}`;
         expect(sanitizeHeaderValue(raw)).not.toMatch(/[\r\n\0]/);
@@ -49,8 +49,8 @@ describe("Fuzz: createEmailMessage header block is CRLF-safe", () => {
   // `subject` is a string (the function asserts this implicitly).
   const validEmail = fc.constantFrom("a@example.com", "b@test.org", "c.d@sub.example.io");
 
-  it("header block never contains a bare injected Bcc/X-/Cc line from a fuzzed subject", () => {
-    fc.assert(
+  it("header block never contains a bare injected Bcc/X-/Cc line from a fuzzed subject", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ maxLength: 256 }),
         fc.array(validEmail, { minLength: 1, maxLength: 3 }),
@@ -91,8 +91,8 @@ describe("Fuzz: createEmailMessage header block is CRLF-safe", () => {
 });
 
 describe("Fuzz: parseEmailAddresses never throws and returns @-strings", () => {
-  it("always returns a string[] where every entry contains '@' (or the array is empty)", () => {
-    fc.assert(
+  it("always returns a string[] where every entry contains '@' (or the array is empty)", async () => {
+    await fc.assert(
       fc.property(fc.string({ maxLength: 512 }), (raw) => {
         const out = parseEmailAddresses(raw);
         expect(Array.isArray(out)).toBe(true);
@@ -104,8 +104,8 @@ describe("Fuzz: parseEmailAddresses never throws and returns @-strings", () => {
     );
   });
 
-  it("quoted commas never split the address list", () => {
-    fc.assert(
+  it("quoted commas never split the address list", async () => {
+    await fc.assert(
       fc.property(
         // Constrain the display name to parser-safe chars. A loose
         // `fc.string` generator let random control bytes, unpaired
