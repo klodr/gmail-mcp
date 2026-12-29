@@ -11,6 +11,15 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.1.2](https://github.com/klodr/gmail-mcp/compare/v4.1.1...v4.1.2) (2026-12-29)
+
+
+### Changed
+
+* bump the github-actions group with 5 updates ([#415](https://github.com/klodr/gmail-mcp/issues/415)) ([a340e1c](https://github.com/klodr/gmail-mcp/commit/a340e1cf6a25a740bf783c62f5f4443d799c1504))
+* **deps:** bump eslint-plugin-unicorn to 81.0.2 ([059c64f](https://github.com/klodr/gmail-mcp/commit/059c64fc1f0b31ab2b6da50c712d4533e8eacfb6))
+* **deps:** bump fast-check to 5.0.1 ([0dfdf30](https://github.com/klodr/gmail-mcp/commit/0dfdf3034879925f0db040a916c0a94147bbe375))
+
 ## [4.1.1](https://github.com/klodr/gmail-mcp/compare/v4.1.0...v4.1.1) (2026-12-24)
 
 
