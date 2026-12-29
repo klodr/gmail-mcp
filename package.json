@@ -90,7 +90,7 @@
     "eslint-plugin-jsonc": "^3.1.2",
     "eslint-plugin-promise": "^7.3.0",
     "eslint-plugin-unicorn": "^81.0.2",
-    "fast-check": "^4.11.1",
+    "fast-check": "^5.0.1",
     "gaxios": "^8.1.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.0.4",
