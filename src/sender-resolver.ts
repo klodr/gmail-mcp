@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 /**
  * Resolve the RFC 5322 `From:` value to use when the caller doesn't
  * specify one explicitly on send_email / draft_email / reply_all.
@@ -63,18 +64,21 @@ export interface SenderResolverGmailClient {
 // if a caller spins up many short-lived clients. `let` rather than
 // `const` so `_resetDefaultSenderCache` can clear the whole map by
 // replacing it (WeakMap has no `.clear()`).
-let cache = new WeakMap<SenderResolverGmailClient, string>();
+const caches = {
+  sender: new WeakMap<SenderResolverGmailClient, string>(),
+  inFlight: new WeakMap<SenderResolverGmailClient, Promise<string>>(),
+  alias: new WeakMap<SenderResolverGmailClient, SendAsAlias[]>(),
+};
 
 // In-flight dedup: concurrent cold-cache calls on the same client all
 // return the SAME in-progress promise instead of each firing their own
 // sendAs.list / getProfile round-trip. A second `let` so reset works.
-let inFlight = new WeakMap<SenderResolverGmailClient, Promise<string>>();
 
 export async function resolveDefaultSender(gmail: SenderResolverGmailClient): Promise<string> {
-  const hit = cache.get(gmail);
+  const hit = caches.sender.get(gmail);
   if (hit !== undefined) return hit;
 
-  const pending = inFlight.get(gmail);
+  const pending = caches.inFlight.get(gmail);
   if (pending) return pending;
 
   const task = (async (): Promise<string> => {
@@ -88,7 +92,7 @@ export async function resolveDefaultSender(gmail: SenderResolverGmailClient): Pr
       if (primary?.sendAsEmail) {
         const name = primary.displayName?.trim();
         const resolved = name ? `${name} <${primary.sendAsEmail}>` : primary.sendAsEmail;
-        cache.set(gmail, resolved);
+        caches.sender.set(gmail, resolved);
         return resolved;
       }
     } catch {
@@ -99,7 +103,7 @@ export async function resolveDefaultSender(gmail: SenderResolverGmailClient): Pr
       const profileResp = await gmail.users.getProfile({ userId: "me" });
       if (profileResp.data.emailAddress) {
         const resolved = profileResp.data.emailAddress;
-        cache.set(gmail, resolved);
+        caches.sender.set(gmail, resolved);
         return resolved;
       }
     } catch {
@@ -112,19 +116,21 @@ export async function resolveDefaultSender(gmail: SenderResolverGmailClient): Pr
     return "me";
   })();
 
-  inFlight.set(gmail, task);
+  caches.inFlight.set(gmail, task);
   try {
     return await task;
   } finally {
-    inFlight.delete(gmail);
+    caches.inFlight.delete(gmail);
   }
 }
 
-/** Test-only: reset the cache + inFlight between cases. */
+/**
+Test-only: reset the cache + inFlight between cases.
+*/
 export function _resetDefaultSenderCache(): void {
-  cache = new WeakMap();
-  inFlight = new WeakMap();
-  aliasCache = new WeakMap();
+  caches.sender = new WeakMap();
+  caches.inFlight = new WeakMap();
+  caches.alias = new WeakMap();
 }
 
 // ---------------------------------------------------------------------
@@ -140,15 +146,21 @@ export function _resetDefaultSenderCache(): void {
 // `From:` to the default address instead of rejecting the send.
 // ---------------------------------------------------------------------
 
-/** One configured send-as address of the account. */
+/**
+One configured send-as address of the account.
+*/
 export interface SendAsAlias {
   email: string;
   displayName: string;
-  /** Gmail's default send-as address (`isDefault`, else `isPrimary`). */
+  /**
+  Gmail's default send-as address (`isDefault`, else `isPrimary`).
+  */
   isDefault?: boolean;
 }
 
-/** The headers of one message that tell which alias it involved. */
+/**
+The headers of one message that tell which alias it involved.
+*/
 export interface ConversationHeaders {
   from: string;
   to: string;
@@ -177,14 +189,14 @@ export interface ConversationSenderGmailClient {
 }
 
 /**
- * List the account's usable send-as addresses, best-effort: an empty
- * list when the token lacks a settings-capable scope, in which case the
- * callers keep the pre-existing behaviour (default sender, `from`
- * passed through unchecked). Aliases still awaiting verification are
- * left out, Gmail refuses to send from them.
- */
+List the account's usable send-as addresses, best-effort: an empty
+list when the token lacks a settings-capable scope, in which case the
+callers keep the pre-existing behaviour (default sender, `from`
+passed through unchecked). Aliases still awaiting verification are
+left out, Gmail refuses to send from them.
+*/
 export async function listSendAsAliases(gmail: SenderResolverGmailClient): Promise<SendAsAlias[]> {
-  const hit = aliasCache.get(gmail);
+  const hit = caches.alias.get(gmail);
   if (hit !== undefined) return hit;
   try {
     const response = await gmail.users.settings.sendAs.list({ userId: "me" });
@@ -210,7 +222,7 @@ export async function listSendAsAliases(gmail: SenderResolverGmailClient): Promi
     // Same policy as the default-sender cache: keep a real answer for
     // the client's lifetime, never an empty one, so a re-auth to a
     // broader scope is picked up without a restart.
-    if (aliases.length > 0) aliasCache.set(gmail, aliases);
+    if (aliases.length > 0) caches.alias.set(gmail, aliases);
     return aliases;
   } catch {
     return [];
@@ -219,24 +231,23 @@ export async function listSendAsAliases(gmail: SenderResolverGmailClient): Promi
 
 // Per-client cache of the send-as list, reset with the default-sender
 // cache by `_resetDefaultSenderCache`.
-let aliasCache = new WeakMap<SenderResolverGmailClient, SendAsAlias[]>();
 
 function formatAlias(alias: SendAsAlias): string {
   return alias.displayName ? `${alias.displayName} <${alias.email}>` : alias.email;
 }
 
 /**
- * Pick the alias a conversation already uses, or `undefined` when no
- * header names one. Order:
- *   1. the source message was sent by one of our aliases (a reply to
- *      our own message) → that alias;
- *   2. an alias the source was addressed to, in `To:`, then `Cc:` order;
- *   3. the most recent earlier message we sent in the thread → its
- *      alias (`history` is newest first);
- *   4. an alias in the source's `Delivered-To:` — the weakest signal, as
- *      it can name the default address of a thread run from another
- *      alias.
- */
+Pick the alias a conversation already uses, or `undefined` when no
+header names one. Order:
+  1. the source message was sent by one of our aliases (a reply to
+     our own message) → that alias;
+  2. an alias the source was addressed to, in `To:`, then `Cc:` order;
+  3. the most recent earlier message we sent in the thread → its
+     alias (`history` is newest first);
+  4. an alias in the source's `Delivered-To:` — the weakest signal, as
+     it can name the default address of a thread run from another
+     alias.
+*/
 export function pickConversationAlias(
   aliases: readonly SendAsAlias[],
   source: ConversationHeaders | undefined,
@@ -261,7 +272,9 @@ export function pickConversationAlias(
   return source ? firstAlias(source.deliveredTo) : undefined;
 }
 
-/** Read the four sender-relevant headers off a Gmail header list. */
+/**
+Read the four sender-relevant headers off a Gmail header list.
+*/
 export function conversationHeadersOf(
   headers: readonly { name?: string | null; value?: string | null }[],
 ): ConversationHeaders {
@@ -291,20 +304,20 @@ async function threadHistory(
 }
 
 /**
- * Resolve the `From:` of an outgoing message.
- *
- * - An explicit `from` must name one of the account's send-as aliases
- *   (checked when the alias list is readable); a bare address gains the
- *   alias display name.
- * - Otherwise, inside a conversation (`source` message and/or
- *   `threadId`), the alias the conversation already uses
- *   (`pickConversationAlias`); the thread is only fetched when the
- *   source message's `From:`, `To:` and `Cc:` name no alias.
- * - Otherwise the account default (`resolveDefaultSender`).
- *
- * `aliases` lets a caller that already listed them skip a second
- * `sendAs.list` round-trip.
- */
+Resolve the `From:` of an outgoing message.
+
+- An explicit `from` must name one of the account's send-as aliases
+  (checked when the alias list is readable); a bare address gains the
+  alias display name.
+- Otherwise, inside a conversation (`source` message and/or
+  `threadId`), the alias the conversation already uses
+  (`pickConversationAlias`); the thread is only fetched when the
+  source message's `From:`, `To:` and `Cc:` name no alias.
+- Otherwise the account default (`resolveDefaultSender`).
+
+`aliases` lets a caller that already listed them skip a second
+`sendAs.list` round-trip.
+*/
 export async function resolveSender(
   gmail: ConversationSenderGmailClient,
   options: { from?: string; source?: ConversationHeaders; threadId?: string },
@@ -346,6 +359,5 @@ export async function resolveSender(
   }
 
   const fallback = known.find((alias) => alias.isDefault === true) ?? known[0];
-  if (fallback) return formatAlias(fallback);
-  return resolveDefaultSender(gmail);
+  return fallback ? formatAlias(fallback) : resolveDefaultSender(gmail);
 }

@@ -1,15 +1,15 @@
 /**
- * Drafts-domain tool registrars: `list_drafts`, `get_draft`,
- * `update_draft`, `delete_draft`, `send_draft`. Extends the existing
- * `draft_email` (create) registered in `messaging.ts` so the full
- * surface is now covered.
- *
- * Each tool maps 1:1 to a `gmail.users.drafts.*` endpoint.
- * `update_draft` reuses `buildEncodedRawMessage` from `email-send.ts`
- * to assemble the same RFC 822 payload the create path produces, then
- * routes the recipient-pairing gate through `requirePairedRecipients`
- * so the same allowlist guards both create and update.
- */
+Drafts-domain tool registrars: `list_drafts`, `get_draft`,
+`update_draft`, `delete_draft`, `send_draft`. Extends the existing
+`draft_email` (create) registered in `messaging.ts` so the full
+surface is now covered.
+
+Each tool maps 1:1 to a `gmail.users.drafts.*` endpoint.
+`update_draft` reuses `buildEncodedRawMessage` from `email-send.ts`
+to assemble the same RFC 822 payload the create path produces, then
+routes the recipient-pairing gate through `requirePairedRecipients`
+so the same allowlist guards both create and update.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -29,12 +29,12 @@ import emailAddresses from "email-addresses";
 import { parseEmailAddresses } from "../reply-all-helpers.js";
 
 /**
- * Single error-formatting site for every `gmail.users.drafts.*` catch
- * arm in this registrar. Folds `asGmailApiError` + the `Failed to ${op}
- * (HTTP ${code})` prefix + the `{ content, isError }` envelope into one
- * call site so a future change (e.g. structured-content errors,
- * different prefix scheme) flips for all five draft tools at once.
- */
+Single error-formatting site for every `gmail.users.drafts.*` catch
+arm in this registrar. Folds `asGmailApiError` + the `Failed to ${op}
+(HTTP ${code})` prefix + the `{ content, isError }` envelope into one
+call site so a future change (e.g. structured-content errors,
+different prefix scheme) flips for all five draft tools at once.
+*/
 function gmailDraftToolError(
   op: string,
   error: unknown,

@@ -21,7 +21,7 @@ export async function processBatches<T, U>(
   processFunction: (batch: T[]) => Promise<U[]>,
   perItem = false,
 ): Promise<BatchOutcome<T, U>> {
-  if (!Number.isInteger(batchSize) || batchSize < 1) {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
     throw new RangeError("processBatches: batchSize must be a positive integer");
   }
   const outcome: BatchOutcome<T, U> = {

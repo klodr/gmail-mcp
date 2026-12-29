@@ -1,12 +1,12 @@
 /**
- * Filter-domain tool registrars. PR #3 introduced the file with
- * `delete_filter` (trivial wrapper). PR #4 extends with the four
- * remaining filter tools (`create_filter` with the recipient-pairing
- * forward gate, `list_filters`, `get_filter`,
- * `create_filter_from_template`). Once every filter tool lives here,
- * PR #7 deletes the corresponding switch arms from the legacy
- * dispatcher in `src/index.ts`.
- */
+Filter-domain tool registrars. PR #3 introduced the file with
+`delete_filter` (trivial wrapper). PR #4 extends with the four
+remaining filter tools (`create_filter` with the recipient-pairing
+forward gate, `list_filters`, `get_filter`,
+`create_filter_from_template`). Once every filter tool lives here,
+PR #7 deletes the corresponding switch arms from the legacy
+dispatcher in `src/index.ts`.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -213,7 +213,7 @@ export function registerFilterTools(
           break;
         }
         default: {
-          throw new Error(`Unknown template: ${String(template)}`);
+          throw new Error(`Unknown template: ${template}`);
         }
       }
       const result = await createFilter(gmail, filterConfig.criteria, filterConfig.action);

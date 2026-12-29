@@ -1,21 +1,21 @@
 /**
- * Send-or-draft pipeline for `send_email`, `draft_email`, and `reply_all`.
- *
- * Extracted from the legacy `CallToolRequestSchema` switch in
- * `src/index.ts` so the same code path can be exercised by unit tests
- * without spinning the whole MCP dispatcher (which calls main() on
- * module load and depends on environment-driven OAuth state).
- *
- * Three call sites consume `sendOrDraftEmail`:
- *   - `send_email` tool    → action: "send"
- *   - `draft_email` tool   → action: "draft"
- *   - `reply_all` tool     → action: "send" (after rebuilding To/Cc and
- *                            attaching In-Reply-To / References)
- *
- * The `gmail` client is passed in (rather than closed over) so the
- * function is reusable across multiple OAuth identities and trivially
- * mockable in tests.
- */
+Send-or-draft pipeline for `send_email`, `draft_email`, and `reply_all`.
+
+Extracted from the legacy `CallToolRequestSchema` switch in
+`src/index.ts` so the same code path can be exercised by unit tests
+without spinning the whole MCP dispatcher (which calls main() on
+module load and depends on environment-driven OAuth state).
+
+Three call sites consume `sendOrDraftEmail`:
+  - `send_email` tool    → action: "send"
+  - `draft_email` tool   → action: "draft"
+  - `reply_all` tool     → action: "send" (after rebuilding To/Cc and
+                           attaching In-Reply-To / References)
+
+The `gmail` client is passed in (rather than closed over) so the
+function is reusable across multiple OAuth identities and trivially
+mockable in tests.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { ValidatedEmailArgs, createEmailMessage, createEmailWithNodemailer } from "./utl.js";
@@ -29,10 +29,10 @@ export interface EmailSendArgs extends ValidatedEmailArgs {
   threadId?: string;
   inReplyTo?: string;
   /**
-   * Internal, never part of a tool schema: the headers of the message a
-   * reply or forward answers, so the sender resolver can reuse the
-   * alias that message was addressed to.
-   */
+  Internal, never part of a tool schema: the headers of the message a
+  reply or forward answers, so the sender resolver can reuse the
+  alias that message was addressed to.
+  */
   senderSource?: ConversationHeaders;
 }
 
@@ -46,15 +46,15 @@ interface GmailMessageRequest {
 }
 
 /**
- * Assemble + base64url-encode the RFC 822 representation of a
- * message. Picks the Nodemailer pipeline when the message carries
- * attachments (multipart MIME assembly is non-trivial) and the
- * lighter `createEmailMessage` path otherwise. Extracted so the
- * `update_draft` handler can produce the exact same encoded payload
- * `sendOrDraftEmail` would have produced — Gmail's
- * `users.drafts.update` takes the same `{ raw, threadId? }` shape as
- * `users.messages.send` / `users.drafts.create`.
- */
+Assemble + base64url-encode the RFC 822 representation of a
+message. Picks the Nodemailer pipeline when the message carries
+attachments (multipart MIME assembly is non-trivial) and the
+lighter `createEmailMessage` path otherwise. Extracted so the
+`update_draft` handler can produce the exact same encoded payload
+`sendOrDraftEmail` would have produced — Gmail's
+`users.drafts.update` takes the same `{ raw, threadId? }` shape as
+`users.messages.send` / `users.drafts.create`.
+*/
 export async function buildEncodedRawMessage(args: EmailSendArgs): Promise<string> {
   const message =
     args.attachments && args.attachments.length > 0
@@ -68,47 +68,47 @@ export async function buildEncodedRawMessage(args: EmailSendArgs): Promise<strin
 }
 
 /**
- * The thread messages a reply can hang off, oldest first. Drafts are
- * dropped: `threads.get` returns pending drafts too, and a draft newer
- * than the last received message would otherwise become the
- * `In-Reply-To` parent (and enter `References`) although it was never
- * delivered, which breaks the thread for the recipient. When every
- * message carries an `internalDate` the list is ordered by it, original
- * order breaking ties; otherwise the API order is kept.
- */
+The thread messages a reply can hang off, oldest first. Drafts are
+dropped: `threads.get` returns pending drafts too, and a draft newer
+than the last received message would otherwise become the
+`In-Reply-To` parent (and enter `References`) although it was never
+delivered, which breaks the thread for the recipient. When every
+message carries an `internalDate` the list is ordered by it, original
+order breaking ties; otherwise the API order is kept.
+*/
 export function threadMessagesForReply(
   messages: gmail_v1.Schema$Message[],
 ): gmail_v1.Schema$Message[] {
   const delivered = messages
     .filter((message) => !(message.labelIds ?? []).includes("DRAFT"))
     .map((message, index) => ({ message, index, date: Number(message.internalDate) }));
-  const allDated = delivered.every(
+  const isAllDated = delivered.every(
     ({ message, date }) => Boolean(message.internalDate) && Number.isFinite(date),
   );
-  if (allDated) delivered.sort((a, b) => a.date - b.date || a.index - b.index);
+  if (isAllDated) delivered.sort((a, b) => a.date - b.date || a.index - b.index);
   return delivered.map(({ message }) => message);
 }
 
 /**
- * Send a Gmail message or save it as a draft.
- *
- * Mutates `validatedArgs` in place when:
- *   - `from` is empty/missing → resolved via `resolveSender(gmail, …)`:
- *     the alias the conversation already uses (`senderSource`, then the
- *     thread), else the account's default send-as address
- *   - `from` is set → checked against the account's send-as aliases
- *     (throws on an address that is not one of them)
- *   - `threadId` is set but `inReplyTo` is not → both `inReplyTo` and
- *     `references` are populated from the thread's existing messages
- *
- * Throws on:
- *   - recipient-pairing gate violation (when `GMAIL_MCP_RECIPIENT_PAIRING=true`
- *     and any To/Cc/Bcc address is not in `~/.gmail-mcp/paired.json`)
- *   - any Gmail API error from `messages.send` / `drafts.create`
- *
- * Thread-header resolution failures are logged to stderr and the send
- * continues without `In-Reply-To` / `References` (degraded but not broken).
- */
+Send a Gmail message or save it as a draft.
+
+Mutates `validatedArgs` in place when:
+  - `from` is empty/missing → resolved via `resolveSender(gmail, …)`:
+    the alias the conversation already uses (`senderSource`, then the
+    thread), else the account's default send-as address
+  - `from` is set → checked against the account's send-as aliases
+    (throws on an address that is not one of them)
+  - `threadId` is set but `inReplyTo` is not → both `inReplyTo` and
+    `references` are populated from the thread's existing messages
+
+Throws on:
+  - recipient-pairing gate violation (when `GMAIL_MCP_RECIPIENT_PAIRING=true`
+    and any To/Cc/Bcc address is not in `~/.gmail-mcp/paired.json`)
+  - any Gmail API error from `messages.send` / `drafts.create`
+
+Thread-header resolution failures are logged to stderr and the send
+continues without `In-Reply-To` / `References` (degraded but not broken).
+*/
 export async function sendOrDraftEmail(
   gmail: gmail_v1.Gmail,
   action: EmailAction,

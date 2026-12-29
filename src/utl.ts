@@ -1,3 +1,4 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -13,17 +14,17 @@ const ENV_ATTACHMENT_DIR = "GMAIL_MCP_ATTACHMENT_DIR";
 const ENV_DOWNLOAD_DIR = "GMAIL_MCP_DOWNLOAD_DIR";
 
 /**
- * Resolve a jail root from an env var (or fall back to `~/<defaultName>/`),
- * materialize it at mode `0o700` on first use, canonicalize via realpath,
- * and cache the result for the life of the process.
- *
- * The returned path is always absolute and realpath-resolved, so a caller's
- * `startsWith` check against a realpath-resolved candidate is sound.
- *
- * Shared by the attachment jail (source files we're willing to read for
- * outgoing email) and the download jail (destinations we're willing to
- * write to for incoming messages/attachments).
- */
+Resolve a jail root from an env var (or fall back to `~/<defaultName>/`),
+materialize it at mode `0o700` on first use, canonicalize via realpath,
+and cache the result for the life of the process.
+
+The returned path is always absolute and realpath-resolved, so a caller's
+`startsWith` check against a realpath-resolved candidate is sound.
+
+Shared by the attachment jail (source files we're willing to read for
+outgoing email) and the download jail (destinations we're willing to
+write to for incoming messages/attachments).
+*/
 const jailDirectoryCache = new Map<string, string>();
 function resolveJailDirectory(envVariable: string, defaultName: string): string {
   const cached = jailDirectoryCache.get(envVariable);
@@ -52,21 +53,21 @@ export function getDownloadDirectory(): string {
 }
 
 /**
- * Exposed for tests. Clears the in-process jail-root cache so a test
- * can flip `GMAIL_MCP_ATTACHMENT_DIR` / `GMAIL_MCP_DOWNLOAD_DIR`
- * between cases and see the new root take effect.
- */
+Exposed for tests. Clears the in-process jail-root cache so a test
+can flip `GMAIL_MCP_ATTACHMENT_DIR` / `GMAIL_MCP_DOWNLOAD_DIR`
+between cases and see the new root take effect.
+*/
 export function resetJailDirectoryCache(): void {
   jailDirectoryCache.clear();
 }
 
 /**
- * Verify that `resolved` (an already realpath-canonicalized absolute
- * path) sits inside `jail` (itself realpath-canonicalized). Throws
- * with a message that names the env var to override if the caller
- * wants a different root. `kind` distinguishes the attachment side
- * ("attachment") from the download side ("savePath") in the error.
- */
+Verify that `resolved` (an already realpath-canonicalized absolute
+path) sits inside `jail` (itself realpath-canonicalized). Throws
+with a message that names the env var to override if the caller
+wants a different root. `kind` distinguishes the attachment side
+("attachment") from the download side ("savePath") in the error.
+*/
 function assertInsideJail(
   resolved: string,
   jail: string,
@@ -84,24 +85,24 @@ function assertInsideJail(
 }
 
 /**
- * Write a file without following symlinks on the final component.
- *
- * The caller is expected to have validated that `dirPath` (the parent
- * of `fullPath`) already resolves inside the download jail — typically
- * by passing it through resolveDownloadSavePath first. This helper
- * closes the remaining attack window: if `fullPath` itself pre-exists
- * as a symlink pointing outside the jail, a naive fs.writeFileSync()
- * would follow it and write outside. O_NOFOLLOW on the leaf makes the
- * open fail with ELOOP instead.
- *
- * Mode 0o600 on create. Uses O_EXCL so a pre-existing regular file is
- * never silently overwritten — that would let a prompt-injected agent
- * clobber a user file that happens to share a name with an incoming
- * Gmail attachment or export (e.g. `./report.pdf`). If `onCollision:
- * "suffix"` is set, the name is suffixed ` (1)`, ` (2)`, … until a free
- * slot is found (max 100 attempts, then throws). Returns the actual
- * path written, so callers can report it back accurately.
- */
+Write a file without following symlinks on the final component.
+
+The caller is expected to have validated that `dirPath` (the parent
+of `fullPath`) already resolves inside the download jail — typically
+by passing it through resolveDownloadSavePath first. This helper
+closes the remaining attack window: if `fullPath` itself pre-exists
+as a symlink pointing outside the jail, a naive fs.writeFileSync()
+would follow it and write outside. O_NOFOLLOW on the leaf makes the
+open fail with ELOOP instead.
+
+Mode 0o600 on create. Uses O_EXCL so a pre-existing regular file is
+never silently overwritten — that would let a prompt-injected agent
+clobber a user file that happens to share a name with an incoming
+Gmail attachment or export (e.g. `./report.pdf`). If `onCollision:
+"suffix"` is set, the name is suffixed ` (1)`, ` (2)`, … until a free
+slot is found (max 100 attempts, then throws). Returns the actual
+path written, so callers can report it back accurately.
+*/
 export function safeWriteFile(
   fullPath: string,
   content: string | Buffer,
@@ -153,11 +154,11 @@ export function safeWriteFile(
 }
 
 /**
- * Validate and canonicalize a user-supplied savePath for downloads.
- * Creates the directory (mode 0o700) if it does not exist yet, then
- * enforces that it resolves inside the download jail. Returns the
- * realpath-canonicalized savePath for the caller to use.
- */
+Validate and canonicalize a user-supplied savePath for downloads.
+Creates the directory (mode 0o700) if it does not exist yet, then
+enforces that it resolves inside the download jail. Returns the
+realpath-canonicalized savePath for the caller to use.
+*/
 export function resolveDownloadSavePath(savePath: string): string {
   if (!path.isAbsolute(savePath)) {
     throw new Error(
@@ -206,13 +207,13 @@ export function resolveDownloadSavePath(savePath: string): string {
 }
 
 /**
- * Validate that a user-supplied attachment path is inside the attachment
- * jail after realpath canonicalization. Returns the realpath-resolved
- * path so the caller can pass the canonical target (not the original
- * possibly-symlink string) to nodemailer — eliminating a TOCTOU where
- * the symlink could be repointed at a secret file between validation
- * and the actual read at send time.
- */
+Validate that a user-supplied attachment path is inside the attachment
+jail after realpath canonicalization. Returns the realpath-resolved
+path so the caller can pass the canonical target (not the original
+possibly-symlink string) to nodemailer — eliminating a TOCTOU where
+the symlink could be repointed at a secret file between validation
+and the actual read at send time.
+*/
 function assertAttachmentPathAllowed(filePath: string): string {
   if (!path.isAbsolute(filePath)) {
     throw new Error(
@@ -233,19 +234,18 @@ function assertAttachmentPathAllowed(filePath: string): string {
 }
 
 /**
- * Helper function to encode email headers containing non-ASCII characters
- * according to RFC 2047 MIME specification
- */
+Helper function to encode email headers containing non-ASCII characters
+according to RFC 2047 MIME specification
+*/
 function encodeEmailHeader(text: string): string {
   // Only encode if the text contains non-ASCII characters.
   // The range [^\x00-\x7F] is the canonical test for non-ASCII and is
   // the intended use of \x00 here — not a control-char regex smell.
   // eslint-disable-next-line no-control-regex -- intentional: detect non-ASCII range
-  if (/[^\u0000-\u007F]/.test(text)) {
-    // Use MIME Words encoding (RFC 2047)
-    return "=?UTF-8?B?" + Buffer.from(text).toString("base64") + "?=";
-  }
-  return text;
+  return /[^\u{0}-\u{7F}]/u.test(text)
+    ? // Use MIME Words encoding (RFC 2047)
+      "=?UTF-8?B?" + Buffer.from(text).toString("base64") + "?="
+    : text;
 }
 
 /**
@@ -274,73 +274,73 @@ export const validateEmail = (email: string): boolean => {
 };
 
 /**
- * Sanitize a value destined for an email header to prevent CRLF injection.
- * Strips ASCII control characters (\r, \n, \0) plus the Unicode line and
- * paragraph separators (U+2028, U+2029) that some downstream parsers
- * treat as line breaks. Belt-and-suspenders: Gmail itself accepts the
- * Unicode separators in headers, but mail clients and forwarding hops
- * may not.
- *
- * Exported so test/fuzz.test.ts can fuzz the real implementation instead
- * of a drift-prone mirror.
- */
+Sanitize a value destined for an email header to prevent CRLF injection.
+Strips ASCII control characters (\r, \n, \0) plus the Unicode line and
+paragraph separators (U+2028, U+2029) that some downstream parsers
+treat as line breaks. Belt-and-suspenders: Gmail itself accepts the
+Unicode separators in headers, but mail clients and forwarding hops
+may not.
+
+Exported so test/fuzz.test.ts can fuzz the real implementation instead
+of a drift-prone mirror.
+*/
 export function sanitizeHeaderValue(value: string): string {
-  return value.replaceAll(/[\r\n\0\u2028\u2029]/g, "");
+  return value.replaceAll(/[\r\n\0\u{2028}\u{2029}]/gu, "");
 }
 
 /**
- * Normalise an email-supplied attachment filename into something safe
- * to write to disk.
- *
- * `part.filename` in a Gmail MIME tree is attacker-controlled (the
- * sending MTA decides the string, no validation upstream). `path.basename`
- * on its own only strips `/`-delimited prefixes; it leaves `\` (Windows
- * separator), NUL bytes, and reserved Windows characters (`: * ? " < > |`)
- * as-is, all of which are hostile once the filename is passed to
- * `path.resolve` or the filesystem.
- *
- * Policy (matches the `ATTACHMENT_HOSTILE_CHARS` regex below):
- * - Replace each hostile character (POSIX separator `/`, Windows
- *   separator `\`, NUL / C0 / DEL / C1 control chars, Windows reserved
- *   `: * ? " < > |`) with `_`. The substitution is 1:1 — repeated
- *   hostile chars are NOT collapsed, so `//` becomes `__` (two
- *   underscores), not a single `_`.
- * - Strip only leading dots (`^\.+`). Dots in the middle of the name
- *   are preserved, so `foo.bar.pdf` stays as-is.
- * - Fallback to `"attachment"` when the normalised result is either
- *   empty OR consists entirely of `_` characters — the latter covers
- *   inputs that were nothing but hostile chars (e.g. `////` → `____`).
- *
- * Worked example: `..\..\etc\passwd` → replace-hostile →
- * `.._.._etc_passwd` → strip-leading-dots → `_.._etc_passwd`. Repeated
- * separators are NOT collapsed; the only removal is the leading `..`.
- *
- * This helper shapes the leaf filename only — it is NOT the
- * anti-path-traversal gate. The gate is downstream in `src/index.ts`:
- * `path.resolve(savePath, filename)` followed by a
- * `startsWith(savePath + path.sep)` containment check, plus the
- * `safeWriteFile` open-with-O_NOFOLLOW/O_EXCL pattern.
- *
- * Display-spoofing and length hardening (the sender also controls
- * how the name LOOKS in Finder / Explorer):
- * - NFC-normalise (after the step below), consistent with
- *   `filenameKey`, so `é` written as `e` + combining acute and as the
- *   precomposed code point give the same on-disk name.
- * - Strip every invisible format character (`\p{Cf}`): bidi controls
- *   such as U+202E (which renders `invoice_<U+202E>fdp.app` as
- *   `invoice_ppa.pdf`), zero-width spaces/joiners, soft hyphen, BOM,
- *   and the U+E0000–E007F tag block.
- * - Strip trailing dots and spaces, which Windows drops silently and
- *   which hide the real extension (`report.pdf. `).
- * - Cap the name at `ATTACHMENT_FILENAME_MAX_BYTES` UTF-8 bytes,
- *   cutting the stem on a code-point boundary and keeping the
- *   extension, so the write never fails with ENAMETOOLONG (255 bytes on
- *   APFS / ext4) even after a collision suffix such as ` (12)`.
- *
- * Idempotent. Other Unicode characters (accents, emojis, CJK) pass
- * through untouched — intentional so a user downloading `résumé.pdf`
- * sees `résumé.pdf` on disk, not `r_sum_.pdf`.
- */
+Normalise an email-supplied attachment filename into something safe
+to write to disk.
+
+`part.filename` in a Gmail MIME tree is attacker-controlled (the
+sending MTA decides the string, no validation upstream). `path.basename`
+on its own only strips `/`-delimited prefixes; it leaves `\` (Windows
+separator), NUL bytes, and reserved Windows characters (`: * ? " < > |`)
+as-is, all of which are hostile once the filename is passed to
+`path.resolve` or the filesystem.
+
+Policy (matches the `ATTACHMENT_HOSTILE_CHARS` regex below):
+- Replace each hostile character (POSIX separator `/`, Windows
+  separator `\`, NUL / C0 / DEL / C1 control chars, Windows reserved
+  `: * ? " < > |`) with `_`. The substitution is 1:1 — repeated
+  hostile chars are NOT collapsed, so `//` becomes `__` (two
+  underscores), not a single `_`.
+- Strip only leading dots (`^\.+`). Dots in the middle of the name
+  are preserved, so `foo.bar.pdf` stays as-is.
+- Fallback to `"attachment"` when the normalised result is either
+  empty OR consists entirely of `_` characters — the latter covers
+  inputs that were nothing but hostile chars (e.g. `////` → `____`).
+
+Worked example: `..\..\etc\passwd` → replace-hostile →
+`.._.._etc_passwd` → strip-leading-dots → `_.._etc_passwd`. Repeated
+separators are NOT collapsed; the only removal is the leading `..`.
+
+This helper shapes the leaf filename only — it is NOT the
+anti-path-traversal gate. The gate is downstream in `src/index.ts`:
+`path.resolve(savePath, filename)` followed by a
+`startsWith(savePath + path.sep)` containment check, plus the
+`safeWriteFile` open-with-O_NOFOLLOW/O_EXCL pattern.
+
+Display-spoofing and length hardening (the sender also controls
+how the name LOOKS in Finder / Explorer):
+- NFC-normalise (after the step below), consistent with
+  `filenameKey`, so `é` written as `e` + combining acute and as the
+  precomposed code point give the same on-disk name.
+- Strip every invisible format character (`\p{Cf}`): bidi controls
+  such as U+202E (which renders `invoice_<U+202E>fdp.app` as
+  `invoice_ppa.pdf`), zero-width spaces/joiners, soft hyphen, BOM,
+  and the U+E0000–E007F tag block.
+- Strip trailing dots and spaces, which Windows drops silently and
+  which hide the real extension (`report.pdf. `).
+- Cap the name at `ATTACHMENT_FILENAME_MAX_BYTES` UTF-8 bytes,
+  cutting the stem on a code-point boundary and keeping the
+  extension, so the write never fails with ENAMETOOLONG (255 bytes on
+  APFS / ext4) even after a collision suffix such as ` (12)`.
+
+Idempotent. Other Unicode characters (accents, emojis, CJK) pass
+through untouched — intentional so a user downloading `résumé.pdf`
+sees `résumé.pdf` on disk, not `r_sum_.pdf`.
+*/
 const ATTACHMENT_HOSTILE_CHARS = new RegExp(
   "[" + String.raw`\u0000-\u001F` + String.raw`\u007F-\u009F` + String.raw`/\\:*?"<>|` + "]",
   "g",
@@ -349,10 +349,10 @@ const ATTACHMENT_HOSTILE_CHARS = new RegExp(
 const ATTACHMENT_FORMAT_CHARS = /\p{Cf}/gu;
 
 /**
- * Byte budget for a sanitised attachment name: 255 (the APFS / ext4 /
- * NTFS leaf limit) minus headroom for the ` (N)` suffix that
- * `safeWriteFile` / `claimUniqueFilename` append on a collision.
- */
+Byte budget for a sanitised attachment name: 255 (the APFS / ext4 /
+NTFS leaf limit) minus headroom for the ` (N)` suffix that
+`safeWriteFile` / `claimUniqueFilename` append on a collision.
+*/
 export const ATTACHMENT_FILENAME_MAX_BYTES = 240;
 
 // An "extension" longer than this is treated as part of the stem, so a
@@ -401,21 +401,20 @@ export function sanitizeAttachmentFilename(filename: string): string {
       ATTACHMENT_FILENAME_MAX_BYTES,
     ),
   );
-  if (cleaned === "" || /^_+$/.test(cleaned)) return "attachment";
-  return cleaned;
+  return cleaned === "" || /^_+$/.test(cleaned) ? "attachment" : cleaned;
 }
 
 /**
- * Turn an attachment filename (attacker-controlled MIME `filename`, or
- * a caller-supplied override) into a safe leaf name for the download
- * jail: `sanitizeAttachmentFilename` first so backslash-separated
- * segments survive for `path.basename` to strip, then `basename` as
- * belt-and-braces. Falls back to `fallback` (run through the same
- * pipeline) when `filename` is empty or missing.
- *
- * Shared by `download_attachment` and `download_all_attachments` so
- * both tools apply exactly the same naming policy.
- */
+Turn an attachment filename (attacker-controlled MIME `filename`, or
+a caller-supplied override) into a safe leaf name for the download
+jail: `sanitizeAttachmentFilename` first so backslash-separated
+segments survive for `path.basename` to strip, then `basename` as
+belt-and-braces. Falls back to `fallback` (run through the same
+pipeline) when `filename` is empty or missing.
+
+Shared by `download_attachment` and `download_all_attachments` so
+both tools apply exactly the same naming policy.
+*/
 export function toSafeAttachmentFilename(
   filename: string | null | undefined,
   fallback: string,
@@ -427,6 +426,7 @@ export function toSafeAttachmentFilename(
      so path.basename never returns "" or "." here. Kept as a guard
      against a future sanitize change that returns "" or "." instead
      of "attachment". */
+  // eslint-disable-next-line unicorn/prefer-ternary -- keeps the guarded branch inside the v8 coverage-ignore block
   if (safe === "" || safe === ".") {
     return path.basename(sanitizeAttachmentFilename(fallback));
   }
@@ -439,13 +439,13 @@ function filenameKey(name: string): string {
 }
 
 /**
- * Reserve a filename inside a set of names already handed out, suffixing
- * ` (2)`, ` (3)`, … before the extension on a clash (`report.pdf`,
- * `report (2).pdf`, …). The comparison is case-insensitive and
- * Unicode-NFC-normalised so the names stay distinct on case-insensitive
- * filesystems (macOS APFS default, Windows) and when a ZIP built from
- * them is extracted there. `taken` is mutated.
- */
+Reserve a filename inside a set of names already handed out, suffixing
+` (2)`, ` (3)`, … before the extension on a clash (`report.pdf`,
+`report (2).pdf`, …). The comparison is case-insensitive and
+Unicode-NFC-normalised so the names stay distinct on case-insensitive
+filesystems (macOS APFS default, Windows) and when a ZIP built from
+them is extracted there. `taken` is mutated.
+*/
 export function claimUniqueFilename(filename: string, taken: Set<string>): string {
   let candidate = filename;
   const extension = path.extname(filename);
@@ -474,30 +474,29 @@ function looksLikePlaceholder(text: string): boolean {
   // Use trimmed length so 501 chars of padding whitespace around a
   // `view in browser` stub still trips the check. The 500-char cap is
   // about the substantive body, not the outer whitespace (Qodo #41).
-  if (text.trim().length > 500) return false;
-  return PLACEHOLDER_PATTERNS.some((re) => re.test(text));
+  return text.trim().length <= 500 && PLACEHOLDER_PATTERNS.some((re) => re.test(text));
 }
 
 /**
- * Choose which body to present to the caller / LLM when Gmail returns
- * both a text/plain and a text/html alternative.
- *
- * Default preference is plain text — smaller token footprint, cleaner
- * for an LLM to parse. But many senders ship a placeholder stub in the
- * plain part ("view this email in your browser…") and put the actual
- * content in HTML; picking text blindly in that case strips the message
- * down to a single link. Two fall-through rules catch that:
- *
- *   - If the text body matches one of the known placeholder patterns
- *     (short + contains a browser-redirect phrase), fall back to html.
- *   - If the text body is very short (< 150 chars trimmed) AND the html
- *     body is at least 3× longer, assume text is a stub and fall back
- *     to html.
- *
- * Returns `{ body, source }` so the caller can annotate the output
- * with a "[Note: email was HTML-formatted…]" header when we didn't
- * pick text. Upstream reports this as GongRzhe/Gmail-MCP-Server#87.
- */
+Choose which body to present to the caller / LLM when Gmail returns
+both a text/plain and a text/html alternative.
+
+Default preference is plain text — smaller token footprint, cleaner
+for an LLM to parse. But many senders ship a placeholder stub in the
+plain part ("view this email in your browser…") and put the actual
+content in HTML; picking text blindly in that case strips the message
+down to a single link. Two fall-through rules catch that:
+
+  - If the text body matches one of the known placeholder patterns
+    (short + contains a browser-redirect phrase), fall back to html.
+  - If the text body is very short (< 150 chars trimmed) AND the html
+    body is at least 3× longer, assume text is a stub and fall back
+    to html.
+
+Returns `{ body, source }` so the caller can annotate the output
+with a "[Note: email was HTML-formatted…]" header when we didn't
+pick text. Upstream reports this as GongRzhe/Gmail-MCP-Server#87.
+*/
 export function pickBody(
   text: string,
   html: string,
@@ -522,20 +521,20 @@ export function pickBody(
 }
 
 /**
- * Prefix string prepended to a body when pickBody fell back to the HTML
- * part. Shared across read_email, get_thread, and get_inbox_with_threads
- * so the three surfaces annotate HTML-fallback bodies identically — an
- * LLM reading any of them sees the same marker and can calibrate its
- * parsing accordingly.
- */
+Prefix string prepended to a body when pickBody fell back to the HTML
+part. Shared across read_email, get_thread, and get_inbox_with_threads
+so the three surfaces annotate HTML-fallback bodies identically — an
+LLM reading any of them sees the same marker and can calibrate its
+parsing accordingly.
+*/
 export const HTML_FALLBACK_NOTE =
   "[Note: This email is HTML-formatted. Rendering the HTML body because the plain-text part was empty or a placeholder stub.]\n\n";
 
 /**
- * Pick a body and annotate it if HTML was chosen. Convenience wrapper
- * over `pickBody` for the handlers that return the body inlined (rather
- * than split into body + contentTypeNote, like read_email does).
- */
+Pick a body and annotate it if HTML was chosen. Convenience wrapper
+over `pickBody` for the handlers that return the body inlined (rather
+than split into body + contentTypeNote, like read_email does).
+*/
 export function pickBodyAnnotated(
   text: string,
   html: string,
@@ -548,11 +547,11 @@ export function pickBodyAnnotated(
 }
 
 /**
- * Shape of every validated tool-input that reaches the MIME builders.
- * Matches the subset of fields from SendEmailSchema / ReplyAllSchema /
- * DraftEmailSchema that createEmailMessage + createEmailWithNodemailer
- * both touch.
- */
+Shape of every validated tool-input that reaches the MIME builders.
+Matches the subset of fields from SendEmailSchema / ReplyAllSchema /
+DraftEmailSchema that createEmailMessage + createEmailWithNodemailer
+both touch.
+*/
 export interface ValidatedEmailArgs {
   subject: string;
   to: string[];
@@ -569,13 +568,13 @@ export interface ValidatedEmailArgs {
 }
 
 /**
- * RFC 2045 §2.7: `7bit` promises ASCII-only lines of at most 998 octets.
- * A body that does not keep that promise (any accent, emoji, CJK, or a
- * very long line) is sent as base64 wrapped at 76 characters instead,
- * the encoding nodemailer already uses for the attachment path. Pure
- * ASCII bodies stay readable `7bit`. Line breaks are canonicalised to
- * CRLF first in both cases.
- */
+RFC 2045 §2.7: `7bit` promises ASCII-only lines of at most 998 octets.
+A body that does not keep that promise (any accent, emoji, CJK, or a
+very long line) is sent as base64 wrapped at 76 characters instead,
+the encoding nodemailer already uses for the attachment path. Pure
+ASCII bodies stay readable `7bit`. Line breaks are canonicalised to
+CRLF first in both cases.
+*/
 const MAX_7BIT_LINE_OCTETS = 998;
 const BASE64_LINE_CHARS = 76;
 
