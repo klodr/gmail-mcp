@@ -1,19 +1,19 @@
 /**
- * Shared infrastructure for the modular `defineTool()` registration
- * pattern. Mirrors `klodr/mercury-invoicing-mcp/src/tools/_shared.ts`
- * and `klodr/faxdrop-mcp/src/tools/_shared.ts` so the three repos
- * stay aligned on tool-registration semantics.
- *
- * `defineTool()` here adds one gmail-specific concern on top of the
- * mercury/faxdrop pattern: scope-based registration. Gmail tokens
- * carry an OAuth scope set (e.g. `gmail.readonly`); a tool whose
- * required scopes are NOT covered by the token (ANY-of-required
- * match — see the long-form rationale at the call site) must not be
- * advertised on `tools/list`. The dispatcher in `src/index.ts` does
- * this filter at the `ListToolsRequestSchema` handler today; here
- * we apply it at registration time so the SDK auto-emits the right
- * `tools/list` without a custom handler.
- */
+Shared infrastructure for the modular `defineTool()` registration
+pattern. Mirrors `klodr/mercury-invoicing-mcp/src/tools/_shared.ts`
+and `klodr/faxdrop-mcp/src/tools/_shared.ts` so the three repos
+stay aligned on tool-registration semantics.
+
+`defineTool()` here adds one gmail-specific concern on top of the
+mercury/faxdrop pattern: scope-based registration. Gmail tokens
+carry an OAuth scope set (e.g. `gmail.readonly`); a tool whose
+required scopes are NOT covered by the token (ANY-of-required
+match — see the long-form rationale at the call site) must not be
+advertised on `tools/list`. The dispatcher in `src/index.ts` does
+this filter at the `ListToolsRequestSchema` handler today; here
+we apply it at registration time so the SDK auto-emits the right
+`tools/list` without a custom handler.
+*/
 
 import { runInToolCall } from "../quota.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -24,17 +24,17 @@ import { hasScope } from "../scopes.js";
 import { getToolByName } from "../tools.js";
 
 /**
- * Look up a tool's `description`, `scopes`, and `annotations` from the
- * `toolDefinitions` registry in `src/tools.ts`. Throws if the name is
- * unknown — that is a programming error (the registrar typo'd a tool
- * name) and should fail loud at module load, not silently skip.
- *
- * Centralised here so the per-domain registrars
- * (`src/tools/{messages,labels,filters,threads}.ts`) do not each
- * inline the same 4-line helper. Once PR #7 deletes the legacy
- * dispatcher, the description / scopes / annotations live in the
- * registrar modules directly and this helper goes away.
- */
+Look up a tool's `description`, `scopes`, and `annotations` from the
+`toolDefinitions` registry in `src/tools.ts`. Throws if the name is
+unknown — that is a programming error (the registrar typo'd a tool
+name) and should fail loud at module load, not silently skip.
+
+Centralised here so the per-domain registrars
+(`src/tools/{messages,labels,filters,threads}.ts`) do not each
+inline the same 4-line helper. Once PR #7 deletes the legacy
+dispatcher, the description / scopes / annotations live in the
+registrar modules directly and this helper goes away.
+*/
 export function pullToolMeta(name: string): {
   description: string;
   scopes: string[];
@@ -52,18 +52,18 @@ export function pullToolMeta(name: string): {
 }
 
 /**
- * Register a tool against the supplied `McpServer`, with the standard
- * gmail middleware (rate-limit, audit log, sanitize-fence,
- * structuredContent) wired via `wrapToolHandler`. The Zod input schema
- * is `.strict()`-wrapped so unknown keys in an LLM-generated tool call
- * are rejected at parse time instead of silently dropped (mirrors
- * mercury / faxdrop).
- *
- * Scope filter: tools whose `requiredScopes` are not all satisfied by
- * `authorizedScopes` are silently skipped — equivalent to the manual
- * `ListToolsRequestSchema` filter in the legacy dispatcher. Returns
- * `true` when the tool was actually registered, `false` when skipped.
- */
+Register a tool against the supplied `McpServer`, with the standard
+gmail middleware (rate-limit, audit log, sanitize-fence,
+structuredContent) wired via `wrapToolHandler`. The Zod input schema
+is `.strict()`-wrapped so unknown keys in an LLM-generated tool call
+are rejected at parse time instead of silently dropped (mirrors
+mercury / faxdrop).
+
+Scope filter: tools whose `requiredScopes` are not all satisfied by
+`authorizedScopes` are silently skipped — equivalent to the manual
+`ListToolsRequestSchema` filter in the legacy dispatcher. Returns
+`true` when the tool was actually registered, `false` when skipped.
+*/
 // `O` is intentionally generic so callers can pass an inferred
 // `ZodRawShape` literal and have it widened to `ZodRawShape` in the
 // handler signature without an explicit cast at the call site.

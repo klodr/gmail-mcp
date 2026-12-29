@@ -1,11 +1,11 @@
 /**
- * Label-domain tool registrars. PR #3 introduced the file with
- * `delete_label` (trivial wrapper). PR #4 extends with the four
- * remaining label tools (`create_label`, `update_label`,
- * `get_or_create_label`, `list_email_labels`). Once every label tool
- * lives here, PR #7 deletes the corresponding switch arms from the
- * legacy dispatcher in `src/index.ts`.
- */
+Label-domain tool registrars. PR #3 introduced the file with
+`delete_label` (trivial wrapper). PR #4 extends with the four
+remaining label tools (`create_label`, `update_label`,
+`get_or_create_label`, `list_email_labels`). Once every label tool
+lives here, PR #7 deletes the corresponding switch arms from the
+legacy dispatcher in `src/index.ts`.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";

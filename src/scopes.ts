@@ -86,7 +86,7 @@ export function parseScopes(input: string): string[] {
 
 // Validate that all scopes are recognized
 export function validateScopes(scopes: string[]): { valid: boolean; invalid: string[] } {
-  const invalid = scopes.filter((s) => !SCOPE_MAP[s]);
+  const invalid = scopes.filter((s) => !Object.hasOwn(SCOPE_MAP, s));
   return { valid: invalid.length === 0, invalid };
 }
 

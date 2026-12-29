@@ -1,7 +1,8 @@
+/* eslint-disable unicorn/no-asterisk-prefix-in-documentation-comments -- doc blocks that quote example addresses keep their original text so the PR diff does not re-add them (leak-detect policy) */
 /**
- * Helper functions for reply_all email functionality.
- * Extracted for testability.
- */
+Helper functions for reply_all email functionality.
+Extracted for testability.
+*/
 
 import emailAddresses from "email-addresses";
 
@@ -94,37 +95,37 @@ export function parseEmailAddresses(headerValue: string): string[] {
  */
 function splitOnUnquotedCommas(headerValue: string): string[] {
   const parts: string[] = [];
-  let buf = "";
-  let inQuotes = false;
+  let buffer = "";
+  let isInQuotes = false;
   for (let index = 0; index < headerValue.length; index++) {
     const ch = headerValue[index] ?? "";
     if (ch === '"' && headerValue[index - 1] !== "\\") {
-      inQuotes = !inQuotes;
-      buf += ch;
-    } else if (ch === "," && !inQuotes) {
-      parts.push(buf);
-      buf = "";
+      isInQuotes = !isInQuotes;
+      buffer += ch;
+    } else if (ch === "," && !isInQuotes) {
+      parts.push(buffer);
+      buffer = "";
     } else {
-      buf += ch;
+      buffer += ch;
     }
   }
-  if (buf.length > 0) parts.push(buf);
+  if (buffer.length > 0) parts.push(buffer);
   return parts;
 }
 
 /**
- * Pull an address candidate out of a single tokenized header segment
- * without validating it. Strategy:
- *   - Prefer the LAST `<…@…>` bracketed span (a display name can
- *     itself contain a `<alias@meta>` span; the real address is in the
- *     outer brackets).
- *   - Otherwise, if the raw token contains an `@`, hand back the
- *     trimmed token minus surrounding straight quotes.
- *   - Otherwise no candidate.
- *
- * Final validation is deferred to `email-addresses.parseOneAddress` in
- * the caller — this function only shortlists.
- */
+Pull an address candidate out of a single tokenized header segment
+without validating it. Strategy:
+  - Prefer the LAST `<…@…>` bracketed span (a display name can
+    itself contain a `<alias@meta>` span; the real address is in the
+    outer brackets).
+  - Otherwise, if the raw token contains an `@`, hand back the
+    trimmed token minus surrounding straight quotes.
+  - Otherwise no candidate.
+
+Final validation is deferred to `email-addresses.parseOneAddress` in
+the caller — this function only shortlists.
+*/
 function pickCandidateAddress(token: string): string | null {
   const trimmed = token.trim();
   if (!trimmed) return null;
@@ -142,14 +143,14 @@ function pickCandidateAddress(token: string): string | null {
 }
 
 /**
- * Filters out the authenticated user's email from a list of emails.
- * Case-insensitive comparison.
- *
- * @param emails - Array of email addresses to filter
- * @param myEmail - The authenticated user's address, or all of its
- *   send-as aliases (a mailbox answers to each of them)
- * @returns Filtered array excluding the user's addresses
- */
+Filters out the authenticated user's email from a list of emails.
+Case-insensitive comparison.
+
+@param emails - Array of email addresses to filter
+@param myEmail - The authenticated user's address, or all of its
+  send-as aliases (a mailbox answers to each of them)
+@returns Filtered array excluding the user's addresses
+*/
 export function filterOutEmail(emails: string[], myEmail: string | readonly string[]): string[] {
   const mine = new Set(
     (typeof myEmail === "string" ? [myEmail] : myEmail).map((email) => email.toLowerCase()),
@@ -158,58 +159,52 @@ export function filterOutEmail(emails: string[], myEmail: string | readonly stri
 }
 
 /**
- * Adds "Re: " prefix to a subject if not already present.
- * Case-insensitive check for existing prefix.
- *
- * @param subject - The original email subject
- * @returns Subject with "Re: " prefix
- */
+Adds "Re: " prefix to a subject if not already present.
+Case-insensitive check for existing prefix.
+
+@param subject - The original email subject
+@returns Subject with "Re: " prefix
+*/
 export function addRePrefix(subject: string): string {
-  if (subject.toLowerCase().startsWith("re:")) {
-    return subject;
-  }
-  return `Re: ${subject}`;
+  return subject.toLowerCase().startsWith("re:") ? subject : `Re: ${subject}`;
 }
 
 /**
- * Adds "Fwd: " prefix to a subject if not already present.
- * Case-insensitive check matches both "Fwd:" and "Fw:" — both are
- * standard variants per RFC 5322 §3.6.5 / RFC 2822, and Gmail's UI
- * strips either when threading is computed.
- *
- * @param subject - The original email subject
- * @returns Subject with "Fwd: " prefix
- */
+Adds "Fwd: " prefix to a subject if not already present.
+Case-insensitive check matches both "Fwd:" and "Fw:" — both are
+standard variants per RFC 5322 §3.6.5 / RFC 2822, and Gmail's UI
+strips either when threading is computed.
+
+@param subject - The original email subject
+@returns Subject with "Fwd: " prefix
+*/
 export function addFwdPrefix(subject: string): string {
   const lower = subject.toLowerCase();
-  if (lower.startsWith("fwd:") || lower.startsWith("fw:")) {
-    return subject;
-  }
-  return `Fwd: ${subject}`;
+  return lower.startsWith("fwd:") || lower.startsWith("fw:") ? subject : `Fwd: ${subject}`;
 }
 
 /**
- * Builds the quoted-message body for a forward, mirroring Gmail's
- * web-UI format (`---------- Forwarded message ---------` separator
- * + From/Date/Subject/To headers + blank line + original text body).
- *
- * The optional `preface` is prepended verbatim, separated from the
- * quoted block by one blank line. When omitted, the forward stands
- * on its own — useful for relay forwards where the agent has no
- * comment to add.
- *
- * Output is always plain text (UTF-8). HTML forwards are intentionally
- * out of scope for this helper — building a faithful quoted-HTML
- * representation requires sanitizing the source HTML body and pinning
- * a wrapper `<blockquote>` style that survives every recipient's
- * client. Callers wanting an HTML forward should compose the body
- * themselves and call `send_email` directly.
- *
- * @param originalHeaders - From/Date/Subject/To pulled from the source message
- * @param originalText - The text/plain body of the source message (already MIME-decoded)
- * @param preface - Optional comment to prepend before the quoted block
- * @returns The full plain-text body to put in the forward's `body` field
- */
+Builds the quoted-message body for a forward, mirroring Gmail's
+web-UI format (`---------- Forwarded message ---------` separator
++ From/Date/Subject/To headers + blank line + original text body).
+
+The optional `preface` is prepended verbatim, separated from the
+quoted block by one blank line. When omitted, the forward stands
+on its own — useful for relay forwards where the agent has no
+comment to add.
+
+Output is always plain text (UTF-8). HTML forwards are intentionally
+out of scope for this helper — building a faithful quoted-HTML
+representation requires sanitizing the source HTML body and pinning
+a wrapper `<blockquote>` style that survives every recipient's
+client. Callers wanting an HTML forward should compose the body
+themselves and call `send_email` directly.
+
+@param originalHeaders - From/Date/Subject/To pulled from the source message
+@param originalText - The text/plain body of the source message (already MIME-decoded)
+@param preface - Optional comment to prepend before the quoted block
+@returns The full plain-text body to put in the forward's `body` field
+*/
 export function buildForwardQuotedBody(
   originalHeaders: { from: string; date: string; subject: string; to: string },
   originalText: string,
@@ -228,13 +223,13 @@ export function buildForwardQuotedBody(
 }
 
 /**
- * Builds the References header for a reply email.
- * Combines original References with original Message-ID.
- *
- * @param originalReferences - The References header from the original email
- * @param originalMessageId - The Message-ID of the original email
- * @returns Combined References header value
- */
+Builds the References header for a reply email.
+Combines original References with original Message-ID.
+
+@param originalReferences - The References header from the original email
+@param originalMessageId - The Message-ID of the original email
+@returns Combined References header value
+*/
 export function buildReferencesHeader(
   originalReferences: string,
   originalMessageId: string,
@@ -246,23 +241,23 @@ export function buildReferencesHeader(
 }
 
 /**
- * Builds recipient lists for a reply-all email.
- *
- * Rules:
- * - TO: original From (sender of the email)
- * - CC: original To + original CC
- * - Replying to our own message (original From is one of our
- *   addresses): TO is the original To and CC the original CC, as in
- *   the Gmail web UI — otherwise the reply would only go back to us.
- * Our own addresses (every send-as alias) are dropped everywhere.
- *
- * @param originalFrom - From header value
- * @param originalTo - To header value
- * @param originalCc - CC header value
- * @param myEmail - The authenticated user's address, or all of its
- *   send-as aliases
- * @returns Object with 'to' and 'cc' arrays
- */
+Builds recipient lists for a reply-all email.
+
+Rules:
+- TO: original From (sender of the email)
+- CC: original To + original CC
+- Replying to our own message (original From is one of our
+  addresses): TO is the original To and CC the original CC, as in
+  the Gmail web UI — otherwise the reply would only go back to us.
+Our own addresses (every send-as alias) are dropped everywhere.
+
+@param originalFrom - From header value
+@param originalTo - To header value
+@param originalCc - CC header value
+@param myEmail - The authenticated user's address, or all of its
+  send-as aliases
+@returns Object with 'to' and 'cc' arrays
+*/
 export function buildReplyAllRecipients(
   originalFrom: string,
   originalTo: string,
@@ -275,13 +270,13 @@ export function buildReplyAllRecipients(
 
   // TO recipients: original From (the person who sent the email), excluding myself
   const fromOthers = dedupeAddresses(filterOutEmail(fromEmails, myEmail));
-  const ownMessage = fromEmails.length > 0 && fromOthers.length === 0;
-  const replyTo = ownMessage ? dedupeAddresses(filterOutEmail(toEmails, myEmail)) : fromOthers;
+  const isOwnMessage = fromEmails.length > 0 && fromOthers.length === 0;
+  const replyTo = isOwnMessage ? dedupeAddresses(filterOutEmail(toEmails, myEmail)) : fromOthers;
 
   // CC recipients: everyone else who was on To and CC, excluding myself
   // and excluding any address already landing in `To` (no To/CC overlap).
   const toSetLower = new Set(replyTo.map((address) => address.toLowerCase()));
-  const ccPool = ownMessage ? ccEmails : [...toEmails, ...ccEmails];
+  const ccPool = isOwnMessage ? ccEmails : [...toEmails, ...ccEmails];
   const replyCc = dedupeAddresses(filterOutEmail(ccPool, myEmail)).filter(
     (email) => !toSetLower.has(email.toLowerCase()),
   );
@@ -293,17 +288,19 @@ export function buildReplyAllRecipients(
 }
 
 /**
- * Case-insensitive dedupe that preserves the first occurrence's original casing.
- */
+Case-insensitive dedupe that preserves the first occurrence's original casing.
+*/
 function dedupeAddresses(emails: string[]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const email of emails) {
     const key = email.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(email);
+    if (seen.has(key)) {
+      continue;
     }
+
+    seen.add(key);
+    out.push(email);
   }
   return out;
 }

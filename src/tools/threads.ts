@@ -1,10 +1,10 @@
 /**
- * Thread-domain tool registrars. PR #3 introduced the file with
- * `modify_thread`. PR #6 extends with `get_thread`,
- * `list_inbox_threads`, and `get_inbox_with_threads`. PR #7 deletes
- * the corresponding switch arms from the legacy dispatcher in
- * `src/index.ts`.
- */
+Thread-domain tool registrars. PR #3 introduced the file with
+`modify_thread`. PR #6 extends with `get_thread`,
+`list_inbox_threads`, and `get_inbox_with_threads`. PR #7 deletes
+the corresponding switch arms from the legacy dispatcher in
+`src/index.ts`.
+*/
 
 import { collectPartial } from "./partial.js";
 import type { gmail_v1 } from "@googleapis/gmail";
@@ -18,8 +18,6 @@ import {
 } from "../tools.js";
 import { pickBodyAnnotated } from "../utl.js";
 import { extractEmailContent, collectAttachmentsForThread } from "../mime-walkers.js";
-
-type GmailMessagePart = gmail_v1.Schema$MessagePart;
 
 function getH(headers: gmail_v1.Schema$MessagePartHeader[] | undefined, name: string): string {
   return headers?.find((h) => h.name?.toLowerCase() === name.toLowerCase())?.value || "";
@@ -89,8 +87,10 @@ export function registerThreadTools(
 
         let body = "";
         if (args.format !== "minimal") {
-          // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- payload may be omitted on some Gmail response shapes
-          const { text, html } = extractEmailContent((msg.payload as GmailMessagePart) || {});
+          const { text, html } = extractEmailContent(
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- payload may be omitted on some Gmail response shapes
+            (msg.payload as gmail_v1.Schema$MessagePart) || {},
+          );
           body = pickBodyAnnotated(text, html).body;
         }
 
@@ -282,8 +282,10 @@ export function registerThreadTools(
             const bcc = getH(headers, "bcc");
             const date = getH(headers, "date");
 
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- payload may be omitted on some Gmail response shapes
-            const { text, html } = extractEmailContent((msg.payload as GmailMessagePart) || {});
+            const { text, html } = extractEmailContent(
+              // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- payload may be omitted on some Gmail response shapes
+              (msg.payload as gmail_v1.Schema$MessagePart) || {},
+            );
             const body = pickBodyAnnotated(text, html).body;
 
             const attachments = msg.payload

@@ -1,27 +1,27 @@
 /**
- * OAuth flow for the Gmail MCP server.
- *
- * Two responsibilities, both extracted from `src/index.ts` so they
- * can be unit-tested without spinning the whole MCP entry point
- * (which calls `main()` on module load):
- *
- *   - `loadCredentials({ oauthPath, credentialsPath, configDir, ...})`
- *     reads (or stubs) the OAuth keys + stored credentials from disk
- *     and returns a hydrated `OAuth2Client` plus the authorised
- *     scope set. Pure — returns a value instead of mutating
- *     module-level `let` bindings.
- *
- *   - `authenticate({ oauth2Client, oauthCallbackUrl, scopes,
- *     credentialsPath })` runs the interactive browser-based OAuth
- *     callback flow and writes the resulting tokens to
- *     `credentialsPath`.
- *
- * The mutations to module-level state previously living in
- * `src/index.ts` are gone; `index.ts` now wires the return value
- * of `loadCredentials` straight into `createServer({ oauth2Client,
- * authorizedScopes })`. Testability and lazy-boot semantics are
- * preserved bit-for-bit.
- */
+OAuth flow for the Gmail MCP server.
+
+Two responsibilities, both extracted from `src/index.ts` so they
+can be unit-tested without spinning the whole MCP entry point
+(which calls `main()` on module load):
+
+  - `loadCredentials({ oauthPath, credentialsPath, configDir, ...})`
+    reads (or stubs) the OAuth keys + stored credentials from disk
+    and returns a hydrated `OAuth2Client` plus the authorised
+    scope set. Pure — returns a value instead of mutating
+    module-level `let` bindings.
+
+  - `authenticate({ oauth2Client, oauthCallbackUrl, scopes,
+    credentialsPath })` runs the interactive browser-based OAuth
+    callback flow and writes the resulting tokens to
+    `credentialsPath`.
+
+The mutations to module-level state previously living in
+`src/index.ts` are gone; `index.ts` now wires the return value
+of `loadCredentials` straight into `createServer({ oauth2Client,
+authorizedScopes })`. Testability and lazy-boot semantics are
+preserved bit-for-bit.
+*/
 
 import fs from "node:fs";
 import path from "node:path";
@@ -43,21 +43,21 @@ import { assertNotDefaultStateUnderTest, DefaultStateWriteError } from "./state-
 export const MAX_OAUTH_FILE_BYTES = 64 * 1024;
 
 /**
- * Read a JSON file with a hard size cap, then `JSON.parse`. Throws
- * a clear `Error` when the file exceeds `MAX_OAUTH_FILE_BYTES` so
- * the caller can surface the boot-time misconfiguration without
- * loading the full payload into memory.
- *
- * TOCTOU note (CodeQL finding on PR #103): the size check and the
- * read use the SAME file descriptor (open → fstat → read on
- * `fd`), so a swap between the two calls cannot widen the read
- * past the cap. Without this, an `fs.statSync(path)` followed by
- * an `fs.readFileSync(path)` would re-resolve the path and could
- * race against a concurrent writer that grew the file in the gap.
- *
- * Exported so the size-cap branch is reachable from a unit test
- * without spinning up a full `loadCredentials` boot path.
- */
+Read a JSON file with a hard size cap, then `JSON.parse`. Throws
+a clear `Error` when the file exceeds `MAX_OAUTH_FILE_BYTES` so
+the caller can surface the boot-time misconfiguration without
+loading the full payload into memory.
+
+TOCTOU note (CodeQL finding on PR #103): the size check and the
+read use the SAME file descriptor (open → fstat → read on
+`fd`), so a swap between the two calls cannot widen the read
+past the cap. Without this, an `fs.statSync(path)` followed by
+an `fs.readFileSync(path)` would re-resolve the path and could
+race against a concurrent writer that grew the file in the gap.
+
+Exported so the size-cap branch is reachable from a unit test
+without spinning up a full `loadCredentials` boot path.
+*/
 export function readJsonBounded(absPath: string): unknown {
   const fd = fs.openSync(absPath, "r");
   try {
@@ -77,86 +77,92 @@ export function readJsonBounded(absPath: string): unknown {
         `OAuth-related file at ${absPath} is ${stat.size} bytes, exceeding the ${MAX_OAUTH_FILE_BYTES}-byte cap. ${remediation}`,
       );
     }
-    const buf = Buffer.alloc(stat.size);
-    fs.readSync(fd, buf, 0, stat.size, 0);
-    return JSON.parse(buf.toString("utf8"));
+    const buffer = Buffer.alloc(stat.size);
+    fs.readSync(fd, buffer, 0, stat.size, 0);
+    return JSON.parse(buffer.toString("utf8"));
   } finally {
     fs.closeSync(fd);
   }
 }
 
 export interface LoadCredentialsOpts {
-  /** Path to the OAuth keys JSON (`gcp-oauth.keys.json` shape). */
+  /**
+  Path to the OAuth keys JSON (`gcp-oauth.keys.json` shape).
+  */
   oauthPath: string;
-  /** Path to the stored credentials JSON (`credentials.json` shape). */
+  /**
+  Path to the stored credentials JSON (`credentials.json` shape).
+  */
   credentialsPath: string;
-  /** Config dir to create at `0o700` if it doesn't exist. */
+  /**
+  Config dir to create at `0o700` if it doesn't exist.
+  */
   configDir: string;
   /**
-   * Whether to skip the `mkdirSync(configDir)` step when env vars
-   * point at custom paths outside the default `~/.gmail-mcp` tree.
-   * `src/index.ts` honours `GMAIL_OAUTH_PATH` / `GMAIL_CREDENTIALS_PATH`
-   * — when either is set, the default `~/.gmail-mcp` directory must
-   * not be auto-created.
-   */
+  Whether to skip the `mkdirSync(configDir)` step when env vars
+  point at custom paths outside the default `~/.gmail-mcp` tree.
+  `src/index.ts` honours `GMAIL_OAUTH_PATH` / `GMAIL_CREDENTIALS_PATH`
+  — when either is set, the default `~/.gmail-mcp` directory must
+  not be auto-created.
+  */
   skipConfigDirCreate: boolean;
   /**
-   * Optional positional CLI arg holding the callback URL for the
-   * `auth` flow (`http://localhost:8080/oauth2callback` etc.). When
-   * absent, defaults to `http://localhost:3000/oauth2callback`.
-   */
+  Optional positional CLI arg holding the callback URL for the
+  `auth` flow (`http://localhost:8080/oauth2callback` etc.). When
+  absent, defaults to `http://localhost:3000/oauth2callback`.
+  */
   callbackArg?: string;
   /**
-   * Import a `gcp-oauth.keys.json` found in the current working
-   * directory into `oauthPath` (copied at `0o600`). Only the `auth`
-   * subcommand sets this: on a normal start the server is launched
-   * from whatever project the MCP client has open, and a keys file
-   * that happens to sit there must not silently replace the user's
-   * OAuth client (the next refresh would fail with `invalid_client`).
-   * Defaults to `false`.
-   */
+  Import a `gcp-oauth.keys.json` found in the current working
+  directory into `oauthPath` (copied at `0o600`). Only the `auth`
+  subcommand sets this: on a normal start the server is launched
+  from whatever project the MCP client has open, and a keys file
+  that happens to sit there must not silently replace the user's
+  OAuth client (the next refresh would fail with `invalid_client`).
+  Defaults to `false`.
+  */
   importLocalKeys?: boolean;
   /**
-   * Path of the keys file to import when `importLocalKeys` is set.
-   * Defaults to `path.join(process.cwd(), "gcp-oauth.keys.json")`.
-   */
+  Path of the keys file to import when `importLocalKeys` is set.
+  Defaults to `path.join(process.cwd(), "gcp-oauth.keys.json")`.
+  */
   localOAuthPath?: string;
   /**
-   * Process-exit hook (defaults to `process.exit`). Lets tests
-   * replace the hard exit on invalid OAuth keys with a thrown
-   * sentinel so the test process is not killed.
-   */
+  Process-exit hook (defaults to `process.exit`). Lets tests
+  replace the hard exit on invalid OAuth keys with a thrown
+  sentinel so the test process is not killed.
+  */
   exitOnInvalidKeys?: (code: number) => never;
   /**
-   * stderr writer (defaults to `console.error`). Lets tests capture
-   * the lazy-boot warning + the "OAuth keys copied" notice without
-   * polluting test output.
-   */
+  stderr writer (defaults to `console.error`). Lets tests capture
+  the lazy-boot warning + the "OAuth keys copied" notice without
+  polluting test output.
+  */
   log?: (msg: string, ...rest: unknown[]) => void;
 }
 
 export interface LoadCredentialsResult {
   oauth2Client: OAuth2Client;
   /**
-   * The authorised scope set carried by the stored token (if any).
-   * Empty `[]` when no OAuth keys were found at all (lazy-boot mode);
-   * `DEFAULT_SCOPES` when keys are present but no `credentials.json`
-   * has been written yet (i.e. before the first `auth` run).
-   */
+  The authorised scope set carried by the stored token (if any).
+  Empty `[]` when no OAuth keys were found at all (lazy-boot mode);
+  `DEFAULT_SCOPES` when keys are present but no `credentials.json`
+  has been written yet (i.e. before the first `auth` run).
+  */
   authorizedScopes: readonly string[];
   /**
-   * The OAuth callback URL the `authenticate` step should bind to.
-   * `undefined` in lazy-boot mode (no `auth` is going to run yet).
-   */
+  The OAuth callback URL the `authenticate` step should bind to.
+  `undefined` in lazy-boot mode (no `auth` is going to run yet).
+  */
   oauthCallbackUrl?: string;
 }
 
 /**
- * Sentinel thrown when the OAuth keys file is present but malformed
- * (missing `installed` AND `web` properties). The legacy code called
- * `process.exit(1)` here; the new shape lets the caller decide
- * whether to exit or surface the error elsewhere.
- */
+Sentinel thrown when the OAuth keys file is present but malformed
+(missing `installed` AND `web` properties). The legacy code called
+`process.exit(1)` here; the new shape lets the caller decide
+whether to exit or surface the error elsewhere.
+*/
 export class InvalidOAuthKeysError extends Error {
   constructor(public readonly keysPath: string) {
     super(
@@ -199,11 +205,11 @@ export function loadCredentials(opts: LoadCredentialsOpts): LoadCredentialsResul
       // may not — that's the whole point of the copy).
       const sourceAbs = path.resolve(localOAuthPath);
       const destinationAbs = path.resolve(opts.oauthPath);
-      const sameByPath = sourceAbs === destinationAbs;
-      let sameByRealpath = false;
-      if (!sameByPath && fs.existsSync(opts.oauthPath)) {
+      const isSameByPath = sourceAbs === destinationAbs;
+      let isSameByRealpath = false;
+      if (!isSameByPath && fs.existsSync(opts.oauthPath)) {
         try {
-          sameByRealpath = fs.realpathSync(sourceAbs) === fs.realpathSync(destinationAbs);
+          isSameByRealpath = fs.realpathSync(sourceAbs) === fs.realpathSync(destinationAbs);
         } catch {
           // realpath failure (broken symlink, EACCES) — fall through
           // to the copy. Worst case: the existing file gets
@@ -211,7 +217,7 @@ export function loadCredentials(opts: LoadCredentialsOpts): LoadCredentialsResul
           // different inodes.
         }
       }
-      if (sameByPath || sameByRealpath) {
+      if (isSameByPath || isSameByRealpath) {
         // No-op: source == destination already.
       } else {
         // Copy from cwd to the global config. The `mkdir` here
@@ -339,35 +345,35 @@ export interface AuthenticateOpts {
   scopes: string[];
   credentialsPath: string;
   /**
-   * Process-launch hook (defaults to `open(authUrl)`). Lets tests
-   * skip the actual browser launch.
-   */
+  Process-launch hook (defaults to `open(authUrl)`). Lets tests
+  skip the actual browser launch.
+  */
   openBrowser?: (url: string) => unknown;
   log?: (msg: string, ...rest: unknown[]) => void;
   /**
-   * Per-flow OAuth `state` generator (defaults to
-   * `crypto.randomBytes(32).toString("base64url")`). Lets tests pin
-   * a deterministic value so the fetch in the callback can supply
-   * the matching `?state=…` parameter without first having to read
-   * the URL the server printed to stderr.
-   */
+  Per-flow OAuth `state` generator (defaults to
+  `crypto.randomBytes(32).toString("base64url")`). Lets tests pin
+  a deterministic value so the fetch in the callback can supply
+  the matching `?state=…` parameter without first having to read
+  the URL the server printed to stderr.
+  */
   generateState?: () => string;
   /**
-   * PKCE `code_verifier` generator (defaults to 32 random bytes,
-   * base64url — 43 characters, inside RFC 7636's 43..128 range). Lets
-   * tests pin the value and check the challenge and the token request.
-   */
+  PKCE `code_verifier` generator (defaults to 32 random bytes,
+  base64url — 43 characters, inside RFC 7636's 43..128 range). Lets
+  tests pin the value and check the challenge and the token request.
+  */
   generateCodeVerifier?: () => string;
 }
 
 /**
- * Keep the stored `refresh_token` when a new grant comes back without
- * one (Google only returns it on first consent unless `prompt=consent`,
- * which `authenticate` now sends; this covers any other path). Reads
- * both the v1.2.0+ `{ tokens, scopes }` shape and the legacy flat shape.
- * A missing, unreadable or oversized file simply means there is nothing
- * to keep.
- */
+Keep the stored `refresh_token` when a new grant comes back without
+one (Google only returns it on first consent unless `prompt=consent`,
+which `authenticate` now sends; this covers any other path). Reads
+both the v1.2.0+ `{ tokens, scopes }` shape and the legacy flat shape.
+A missing, unreadable or oversized file simply means there is nothing
+to keep.
+*/
 function withPreviousRefreshToken<T extends { refresh_token?: string | null }>(
   tokens: T,
   credentialsPath: string,
@@ -413,7 +419,7 @@ export async function authenticate(opts: AuthenticateOpts): Promise<void> {
   }
 
   const hostname = parsed.hostname;
-  const isLoopback = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(hostname);
 
   if (!isLoopback) {
     throw new Error(
@@ -429,7 +435,7 @@ export async function authenticate(opts: AuthenticateOpts): Promise<void> {
   // server is a non-privileged loopback listener — privileged ports
   // (1-1023) require root and are almost certainly a misconfig;
   // ports outside 1-65535 are not valid TCP at all.
-  if (!Number.isInteger(port) || port < 1024 || port > 65_535) {
+  if (!Number.isSafeInteger(port) || port < 1024 || port > 65_535) {
     throw new Error(
       `Callback port '${parsed.port || "(default)"}' is invalid. ` +
         `The built-in auth server requires an unprivileged TCP port (1024-65535). ` +
@@ -571,12 +577,12 @@ export async function authenticate(opts: AuthenticateOpts): Promise<void> {
         // the fire-and-forget IIFE → request hangs + listener stays
         // up. Fix: build both Buffers up front and compare their
         // `.length` (which is byte length, not UTF-16 units).
-        const expectedBuf = Buffer.from(expectedState, "utf8");
-        const stateBuf = stateParameter === null ? null : Buffer.from(stateParameter, "utf8");
+        const expectedBuffer = Buffer.from(expectedState, "utf8");
+        const stateBuffer = stateParameter === null ? null : Buffer.from(stateParameter, "utf8");
         if (
-          stateBuf === null ||
-          stateBuf.length !== expectedBuf.length ||
-          !crypto.timingSafeEqual(stateBuf, expectedBuf)
+          stateBuffer === null ||
+          stateBuffer.length !== expectedBuffer.length ||
+          !crypto.timingSafeEqual(stateBuffer, expectedBuffer)
         ) {
           res.writeHead(400);
           res.end("Invalid state");

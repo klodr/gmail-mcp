@@ -5,7 +5,7 @@ import {
   macQuarantineValue,
   markAsDownloaded,
   WINDOWS_ZONE_IDENTIFIER,
-  type QuarantineDeps,
+  type QuarantineDependencies,
 } from "../src/quarantine.js";
 
 const UUID = "1b4e28ba-2fa1-11d2-883f-0016d3cca427";
@@ -17,7 +17,7 @@ function fakeDeps(platform: NodeJS.Platform, failWith?: Error) {
     streams: [] as [string, string][],
     logs: [] as string[],
   };
-  const deps: QuarantineDeps = {
+  const deps: QuarantineDependencies = {
     platform,
     now: () => NOW,
     uuid: () => UUID,
@@ -104,7 +104,7 @@ describe("markAsDownloaded", () => {
   );
 
   it("reports a non-Error throw too", () => {
-    const deps: QuarantineDeps = {
+    const deps: QuarantineDependencies = {
       ...fakeDeps("darwin").deps,
       runXattr: () => {
         // eslint-disable-next-line @typescript-eslint/only-throw-error

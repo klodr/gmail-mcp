@@ -1,16 +1,16 @@
 /**
- * Build a fully-wired `McpServer` instance: gmail client + middleware-
- * wrapped tools + scope-aware tool registration. Does NOT connect to
- * any transport — the caller (`src/index.ts` for production, an
- * `InMemoryTransport`-pair smoke test for fixtures) decides.
- *
- * PR #7 of the v1.0.0 migration deleted the legacy `Server` +
- * `CallToolRequestSchema` switch dispatcher in `src/index.ts` and
- * promoted this factory to be the sole production entry point. Every
- * tool now flows through `defineTool()` → `wrapToolHandler` →
- * handler, and `tools/list` is auto-emitted by the SDK from the
- * registrations in `src/tools/*.ts`.
- */
+Build a fully-wired `McpServer` instance: gmail client + middleware-
+wrapped tools + scope-aware tool registration. Does NOT connect to
+any transport — the caller (`src/index.ts` for production, an
+`InMemoryTransport`-pair smoke test for fixtures) decides.
+
+PR #7 of the v1.0.0 migration deleted the legacy `Server` +
+`CallToolRequestSchema` switch dispatcher in `src/index.ts` and
+promoted this factory to be the sole production entry point. Every
+tool now flows through `defineTool()` → `wrapToolHandler` →
+handler, and `tools/list` is auto-emitted by the SDK from the
+registrations in `src/tools/*.ts`.
+*/
 
 import type { gmail_v1 } from "@googleapis/gmail";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -33,29 +33,29 @@ export const VERSION = "4.1.1"; // x-release-please-version
 
 export interface ServerOptions {
   /**
-   * The Gmail API client. Built from an authenticated OAuth2Client at
-   * the entry point (`src/index.ts`); injected here rather than
-   * re-derived so the factory is trivially mockable in tests (the test
-   * fixture passes a hand-built mock gmail object) and so a future
-   * multi-account refactor can pass a different client per workspace.
-   */
+  The Gmail API client. Built from an authenticated OAuth2Client at
+  the entry point (`src/index.ts`); injected here rather than
+  re-derived so the factory is trivially mockable in tests (the test
+  fixture passes a hand-built mock gmail object) and so a future
+  multi-account refactor can pass a different client per workspace.
+  */
   gmail: gmail_v1.Gmail;
   /**
-   * The OAuth scopes the stored token actually carries. Tools whose
-   * required scopes are NOT covered by this set (ANY-of-required
-   * match) are skipped at registration time — the equivalent of the
-   * manual `ListToolsRequestSchema` filter in the legacy dispatcher,
-   * but applied at registration so `tools/list` is auto-emitted by
-   * the SDK without a custom handler.
-   */
+  The OAuth scopes the stored token actually carries. Tools whose
+  required scopes are NOT covered by this set (ANY-of-required
+  match) are skipped at registration time — the equivalent of the
+  manual `ListToolsRequestSchema` filter in the legacy dispatcher,
+  but applied at registration so `tools/list` is auto-emitted by
+  the SDK without a custom handler.
+  */
   authorizedScopes: readonly string[];
 }
 
 /**
- * Build the MCP server: instantiate the gmail client from the OAuth2
- * client, register every per-domain tool (filtered by scope), and
- * wire the prompts surface.
- */
+Build the MCP server: instantiate the gmail client from the OAuth2
+client, register every per-domain tool (filtered by scope), and
+wire the prompts surface.
+*/
 export function createServer(opts: ServerOptions): McpServer {
   const server = new McpServer(
     {
