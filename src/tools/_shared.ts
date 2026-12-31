@@ -155,7 +155,7 @@ export function defineTool<S extends ZodRawShape, O extends ZodRawShape = ZodRaw
   if (outputSchema) {
     config.outputSchema = outputSchema;
   }
-  server.registerTool(name, config, sdkCallback);
+  (server.registerTool as unknown as (...a: unknown[]) => unknown)(name, config, sdkCallback);
 
   return true;
 }

@@ -49,7 +49,7 @@ export function scopeUrlToName(scope: string): string {
 
 // Convert array of shorthand scope names to full Google API URLs
 export function scopeNamesToUrls(scopes: string[]): string[] {
-  return scopes.map((name: string) => scopeNameToUrl(name));
+  return scopes.map((name) => scopeNameToUrl(name));
 }
 
 // Mail scopes that mail.google.com (full access) also satisfies: Google
@@ -69,7 +69,7 @@ const MAIL_GOOGLE_COM_COVERS: ReadonlySet<string> = new Set([
 // (or covered by a granted mail.google.com)
 export function hasScope(authorizedScopes: string[], requiredScopes: string[]): boolean {
   // Normalize to shorthand names for comparison (handles both URL and shorthand input)
-  const normalizedAuth = new Set(authorizedScopes.map((url: string) => scopeUrlToName(url)));
+  const normalizedAuth = new Set(authorizedScopes.map((url) => scopeUrlToName(url)));
   const hasFullAccess = normalizedAuth.has("mail.google.com");
   return requiredScopes.some(
     (scope) => normalizedAuth.has(scope) || (hasFullAccess && MAIL_GOOGLE_COM_COVERS.has(scope)),
