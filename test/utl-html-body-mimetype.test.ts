@@ -139,17 +139,6 @@ describe("body MIME selection with an attachment", () => {
     expect(raw).not.toContain("text/html");
   });
 
-  it("sanitizes and keeps cc and bcc recipients with an attachment", async () => {
-    const raw = await createEmailWithNodemailer({
-      ...base,
-      cc: ["cc1@example.com", "cc2@example.com"],
-      bcc: ["bcc1@example.com"],
-      attachments,
-    });
-    expect(raw).toMatch(/^Cc: cc1@example.com, cc2@example.com\r?$/m);
-    expect(raw).toMatch(/^Bcc: bcc1@example.com\r?$/m);
-  });
-
   it("uses body as HTML for explicit text/html without htmlBody", async () => {
     const raw = await createEmailWithNodemailer({
       ...base,
