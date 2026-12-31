@@ -632,12 +632,10 @@ export function createEmailMessage(validatedArgs: ValidatedEmailArgs): string {
 
   // Sanitize all user-supplied header values to prevent CRLF injection
   const from = sanitizeHeaderValue(validatedArgs.from || "me");
-  const to = validatedArgs.to.map((v: string) => sanitizeHeaderValue(v)).join(", ");
-  const cc = validatedArgs.cc
-    ? validatedArgs.cc.map((v: string) => sanitizeHeaderValue(v)).join(", ")
-    : "";
+  const to = validatedArgs.to.map((v) => sanitizeHeaderValue(v)).join(", ");
+  const cc = validatedArgs.cc ? validatedArgs.cc.map((v) => sanitizeHeaderValue(v)).join(", ") : "";
   const bcc = validatedArgs.bcc
-    ? validatedArgs.bcc.map((v: string) => sanitizeHeaderValue(v)).join(", ")
+    ? validatedArgs.bcc.map((v) => sanitizeHeaderValue(v)).join(", ")
     : "";
   const inReplyTo = validatedArgs.inReplyTo ? sanitizeHeaderValue(validatedArgs.inReplyTo) : "";
   const references = validatedArgs.references
@@ -720,9 +718,9 @@ export async function createEmailWithNodemailer(
   const mimeType = resolveBodyMimeType(validatedArgs);
   const mailOptions = {
     from: sanitizeHeaderValue(validatedArgs.from || "me"),
-    to: validatedArgs.to.map((v: string) => sanitizeHeaderValue(v)).join(", "),
-    cc: validatedArgs.cc?.map((v: string) => sanitizeHeaderValue(v)).join(", "),
-    bcc: validatedArgs.bcc?.map((v: string) => sanitizeHeaderValue(v)).join(", "),
+    to: validatedArgs.to.map((v) => sanitizeHeaderValue(v)).join(", "),
+    cc: validatedArgs.cc?.map((v) => sanitizeHeaderValue(v)).join(", "),
+    bcc: validatedArgs.bcc?.map((v) => sanitizeHeaderValue(v)).join(", "),
     subject: sanitizeHeaderValue(validatedArgs.subject),
     text: validatedArgs.body,
     html: mimeType === "text/plain" ? undefined : validatedArgs.htmlBody || validatedArgs.body,

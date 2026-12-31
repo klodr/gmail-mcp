@@ -428,7 +428,7 @@ export function registerMessagingTools(
       const originalTo = get("to");
 
       const emailContent = extractEmailContent(originalEmail.data.payload || {});
-      const originalText = emailContent.text || "";
+      const originalText = emailContent.text;
 
       const forwardSubject = addFwdPrefix(originalSubject);
       const forwardBody = buildForwardQuotedBody(

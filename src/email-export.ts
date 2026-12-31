@@ -49,7 +49,7 @@ export function parseEmailAddress(address: string): ParsedAddress {
   if (parsed && parsed.type === "mailbox") {
     return {
       name: parsed.name || "",
-      email: parsed.address || "",
+      email: parsed.address,
     };
   }
   return { name: "", email: address.trim() };
@@ -69,7 +69,7 @@ export function parseEmailAddresses(addresses: string | undefined): ParsedAddres
     .filter((entry): entry is emailAddresses.ParsedMailbox => entry.type === "mailbox")
     .map((entry) => ({
       name: entry.name || "",
-      email: entry.address || "",
+      email: entry.address,
     }));
 }
 
