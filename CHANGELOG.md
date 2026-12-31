@@ -11,6 +11,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.1.3](https://github.com/klodr/gmail-mcp/compare/v4.1.2...v4.1.3) (2026-12-31)
+
+
+### Changed
+
+* **deps:** bump minimatch and dev tooling, fix new lint rules ([#418](https://github.com/klodr/gmail-mcp/issues/418)) ([d77169b](https://github.com/klodr/gmail-mcp/commit/d77169b4fb43e45300e8ef0baf68c41af0324369))
+
 ## [4.1.2](https://github.com/klodr/gmail-mcp/compare/v4.1.1...v4.1.2) (2026-12-29)
 
 
