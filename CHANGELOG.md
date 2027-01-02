@@ -11,6 +11,13 @@ which calls for a new major version, is a tool removed or renamed, a parameter
 that becomes required, or an output format or configuration that is no longer
 compatible.
 
+## [4.1.4](https://github.com/klodr/gmail-mcp/compare/v4.1.3...v4.1.4) (2027-01-02)
+
+
+### Changed
+
+* **deps:** bump eslint-config-prettier to 10.3.0 ([#420](https://github.com/klodr/gmail-mcp/issues/420)) ([ec6d9f6](https://github.com/klodr/gmail-mcp/commit/ec6d9f681f23fa00cce0903cbdfbb18d5496d6d3))
+
 ## [4.1.3](https://github.com/klodr/gmail-mcp/compare/v4.1.2...v4.1.3) (2026-12-31)
 
 
